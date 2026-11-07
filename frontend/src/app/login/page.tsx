@@ -1,0 +1,4 @@
+"use client"; import {useState} from "react"; const API="http://localhost:8000";
+export default function Login(){const [email,setEmail]=useState("");const [pw,setPw]=useState("");const [msg,setMsg]=useState("");
+async function submit(e:any){e.preventDefault();const r=await fetch(API+"/api/v1/auth/session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password:pw})});if(r.ok){localStorage.setItem("token",(await r.json()).access_token);setMsg("Logged in — go to /")}else setMsg("Login failed")}
+return <main><h1>Login</h1><form onSubmit={submit} className="card"><input value={email} onChange={e=>setEmail(e.target.value)} placeholder="Email" required/><input type="password" value={pw} onChange={e=>setPw(e.target.value)} placeholder="Password" required/><button className="btn-primary" type="submit">Login</button></form><p>{msg}</p><a href="/register">No account? Register</a> · <a href="/forgot">Forgot password?</a></main>}

@@ -1,0 +1,2 @@
+# Security Audit V6
+.env gitignored ✓, .env.example placeholders ✓, SUPABASE_SECRET_KEY backend-only (config.py, never frontend) ✓, no secrets in repo (test_no_secrets_in_repo) ✓, no git repo (no history to leak) ✓. Rotation: Supabase dashboard API settings -> regenerate secret; NVIDIA build.nvidia.com -> regenerate key; update .env; restart backend. Never print secrets (diagnostics/health expose only booleans).

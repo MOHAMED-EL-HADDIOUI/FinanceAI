@@ -1,0 +1,2 @@
+"use client"; import {useState} from "react";
+export default function Contact(){const [msg,setMsg]=useState("");return <main><h1>Contact</h1><form className="card" onSubmit={e=>{e.preventDefault();setMsg("Message sent (demo)")}}><input placeholder="Name" required/><input placeholder="Email" required/><textarea placeholder="Message" required/><button className="btn-primary" type="submit">Send</button></form><p>{msg}</p></main>}

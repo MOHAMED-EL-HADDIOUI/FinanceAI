@@ -1,0 +1,2 @@
+# Défense architecture (FR)
+FastAPI Pydantic/OpenAPI; Next.js front; PostgreSQL relationnel + pgvector (intégration, non actif démo SQLite); embeddings provider (hash test / ST BGE-M3 multilingue); cosinusne vecteurs normalisés; lexical token overlap; RRF fusion rangs; cross-encoder rerank optionnel; LLM après retrieval avec prompt structuré; RAG evidence-only; RBAC/JWT backend; Keycloak OIDC adapter (non configuré); Redis cache/jobs (vérifié READY); Docker Compose; tests pytest 16.

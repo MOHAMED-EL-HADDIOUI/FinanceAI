@@ -1,0 +1,4 @@
+"use client"; import {useState} from "react"; const API="http://localhost:8000";
+export default function Activity(){const [data,setData]=useState<any>(null);
+async function load(){const r=await fetch(API+"/api/v1/auth/session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:"admin@financeai.demo",password:"Admin123!"})});const t=(await r.json()).access_token;setData(await (await fetch(API+"/api/v1/admin/activity",{headers:{Authorization:"Bearer "+t}})).json());}
+return <main><h1>Activity Dashboard</h1><button className="btn-primary" onClick={load}>Load Activity</button>{!data?<p>No data loaded.</p>:data.map((e:any,i:number)=><section key={i} className="card" style={{marginTop:10}}>{e.event_type} <span className="badge badge-ok">{e.actor_role}</span> {e.occurred_at}</section>)}</main>}

@@ -1,0 +1,2 @@
+# Status V2
+Implémenté+testé: providers embeddings (hash réel + SentenceTransformers adapter), retrieval hybride configurable + filtres + reranker adapter, LLM none/mock/openai/ollama, grounded LLM + validation citations, évaluation 32q + métriques, benchmark exécuté, frontend settings, 13 tests pass. Configuré non activé: BGE-M3 (nécessite sentence-transformers + téléchargement), LLM externe (clé), cross-encoder (modèle). Planifié: pgvector/FTS natifs, Alembic, streaming.

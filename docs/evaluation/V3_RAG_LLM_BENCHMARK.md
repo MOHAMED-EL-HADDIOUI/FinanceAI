@@ -1,0 +1,2 @@
+# V3 LLM Benchmark
+Ollama local qwen3.5:2b: REAL inference observed once via /api/generate (200, response generated 2026-11-06). /v1/chat/completions timed out repeatedly (vision model). Structured grounded via Ollama native adapter: timed out on long prompts (240s). Therefore LLM: ACTIVATED (basic generation) but NOT RELIABLE for structured grounded generation on this hardware/model. Extractive fallback remains default. No LLM benchmark metrics fabricated.

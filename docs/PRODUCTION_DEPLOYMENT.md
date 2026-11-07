@@ -1,0 +1,3 @@
+# Production Deployment
+Env: ENV=production, DATABASE_URL=postgresql://... (Supabase pooler, server-side), SECRET_KEY>=32, NVIDIA_API_KEY, SUPABASE_* server-only. Apply migrations/versions/001_initial.sql manually after review. Run: uvicorn app.main:app --host 0.0.0.0 --port 8000. Health /health, readiness /ready (DB check + prod issues). Tests: EMBEDDING_PROVIDER=hash LLM_PROVIDER=none python -m pytest backend/tests -q (26 passed, 1 skipped live).
+Blocker: Supabase DB password not supplied — runtime Postgres not yet connected (SQLite demo). MCP read-only inspection done (empty public schema).

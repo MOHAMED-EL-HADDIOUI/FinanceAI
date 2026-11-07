@@ -1,0 +1,2 @@
+# Supabase Schema Analysis (actual)
+Public schema empty, no migrations, pgvector available-not-installed. FinanceAI needs: users/roles (or Supabase Auth), documents, document_chunks (vector(2048) for NVIDIA / vector(384) hash — choose per model, never mix), conversations, messages, citations, audit_logs, evaluation_results, usage_metrics. All UUID PK, FK, RLS per user_id. Proposal SQL in SUPABASE_INTEGRATION_PLAN.md — local only, manual approval required before any remote migration.

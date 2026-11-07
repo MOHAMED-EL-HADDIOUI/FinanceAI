@@ -1,0 +1,2 @@
+# Embeddings (FR)
+Hash: déterministe, rapide, 384d, pas sémantique (synonymes échouent) — réservé tests/baseline. BGE-M3: multilingue FR/AR/EN, 1024d, dense, normalisation, batch, CPU/CUDA via SentenceTransformers, mise en cache. Choix: abstraction provider, config env, métadonnées par chunk, reindex lors changement modèle/dim. Tradeoff: modèle lourd à télécharger, latence CPU, mais recherche sémantique réelle.

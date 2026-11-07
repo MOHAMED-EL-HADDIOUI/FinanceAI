@@ -1,0 +1,13 @@
+{
+  "/about/page": "app/about/page.js",
+  "/contact/page": "app/contact/page.js",
+  "/features/page": "app/features/page.js",
+  "/forgot/page": "app/forgot/page.js",
+  "/_not-found/page": "app/_not-found/page.js",
+  "/login/page": "app/login/page.js",
+  "/page": "app/page.js",
+  "/profile/activity/page": "app/profile/activity/page.js",
+  "/register/page": "app/register/page.js",
+  "/admin/activity/page": "app/admin/activity/page.js",
+  "/admin/review/page": "app/admin/review/page.js"
+}

@@ -1,0 +1,2 @@
+# V7 Discovery
+Gaps confirmed: no REVIEWER role (only ADMIN/DOCUMENT_MANAGER/USER), no source verification table, no review assignment, frontend has no review queue (single page.tsx). Lifecycle/feedback/governance present. Plan: central PERMISSIONS map, REVIEWER seed user, assignments + verifications tables, workflow endpoints with self-approval prevention, frontend /admin/review page, RAG citation source fields.

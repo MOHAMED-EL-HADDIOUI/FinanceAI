@@ -1,0 +1,2 @@
+# Architecture réelle V3 (FR)
+Providers abstraits embeddings/LLM/reranker, diagnostics réels (python -m app.diagnostics), reindex versionné, validation citations serveur, abstention, fallback extractive. BGE-M3 adapter prêt mais non activé (téléchargement incomplet). LLM Ollama natif /api/generate ajouté après timeout /v1/chat/completions. Redis vérifié READY, pgvector/Keycloak/worker non actifs localement.

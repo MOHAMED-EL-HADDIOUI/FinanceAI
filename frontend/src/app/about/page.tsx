@@ -1,0 +1,1 @@
+export default function About(){return <main><h1>About FinanceAI</h1><p>Independent demonstration project for a State Engineer interview. Not an official Ministry application. Evidence-grounded multilingual RAG for public-finance documentation (FR/AR/EN/ES).</p></main>}

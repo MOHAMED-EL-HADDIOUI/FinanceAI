@@ -1,0 +1,4 @@
+"use client"; import {useState} from "react"; const API="http://localhost:8000";
+export default function Register(){const [email,setEmail]=useState("");const [pw,setPw]=useState("");const [msg,setMsg]=useState("");
+async function submit(e:any){e.preventDefault();const r=await fetch(API+"/api/v1/auth/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password:pw})});setMsg(r.ok?"Registered — now login":"Failed: "+r.status)}
+return <main><h1>Register</h1><form onSubmit={submit} className="card"><input value={email} onChange={e=>setEmail(e.target.value)} placeholder="Email" required/><input type="password" value={pw} onChange={e=>setPw(e.target.value)} placeholder="Password (8+)" required/><button className="btn-primary" type="submit">Register</button></form><p>{msg}</p><a href="/login">Already registered? Login</a></main>}

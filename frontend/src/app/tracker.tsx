@@ -1,0 +1,2 @@
+"use client"; import {useEffect,useRef} from "react"; const API="http://localhost:8000";
+export function usePageTracker(token:string){const last=useRef("");useEffect(()=>{if(!token)return;const route=typeof window!=="undefined"?window.location.pathname:"";if(route===last.current)return;last.current=route;fetch(API+"/api/v1/activity/page-view",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({route})}).catch(()=>{})},[token]);}

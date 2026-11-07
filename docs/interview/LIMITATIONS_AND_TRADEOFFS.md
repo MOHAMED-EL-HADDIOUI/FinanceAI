@@ -1,0 +1,2 @@
+# Limites
+Prototype démo: embeddings hash (pas sémantique), pas de LLM externe, pas de reranking, frontend minimal (pas de viewer PDF complet, pas de streaming), Alembic/Keycloak OIDC/pgvector/Redis workers/Prometheus non câblés (Compose+env présents), pas de rate limiting, DOCX non extrait, OCR absent (erreur explicite), SECRET_KEY dev. Scalabilité: monolithe ok pour démo, extraction services si charge. Ne pas présenter comme production-ready.

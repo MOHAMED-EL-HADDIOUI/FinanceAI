@@ -1,0 +1,2 @@
+# V6 Plan
+1 Extend models (lifecycle_status, version, effective dates, validated_by/at, supersedes). 2 Feedback + events tables + SQL migration. 3 Workflow endpoints submit/approve/reject/publish/withdraw with RBAC+audit. 4 Versions endpoint. 5 Retrieval: published-only default (status active/published), temporal year extraction, admin research mode. 6 Feedback endpoint. 7 Governance dashboard. 8 Tests lifecycle/temporal/security. 9 Docs/report.

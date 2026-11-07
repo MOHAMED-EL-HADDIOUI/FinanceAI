@@ -1,0 +1,2 @@
+# Plan
+Phase1 foundation done. Phase2 auth/RBAC done (tests). Phase3 ingestion PDF/TXT chunk/page done. Phase4 hybrid RRF + grounded + abstention done. Phase5 chat UI minimal + RTL done. Phase6 admin dashboard endpoint (real counts) done. Phase7 tests 5 passed. Phase8 docs/interview below. Remaining: full Keycloak OIDC verification, pgvector migration, cross-encoder, streaming SSE, Alembic, Prometheus/Grafana wiring — documented as limitations, adapters/env present.

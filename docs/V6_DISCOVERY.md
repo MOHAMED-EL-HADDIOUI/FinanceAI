@@ -1,0 +1,2 @@
+# V6 Discovery
+V5: FastAPI/SQLAlchemy/NVIDIA (2048d, LLM, rerank verified), Supabase Postgres connected (6 tables, pgvector), 26 tests. Document.status currently active/inactive only, no lifecycle/version/temporal/review/feedback entities. Retrieval filters active only. Plan: extend Document with lifecycle/version/validity fields (nullable defaults), add Feedback + LifecycleEvent tables, workflow endpoints, published-only retrieval (active=published legacy), governance dashboard real counts.

@@ -1,0 +1,6 @@
+# Implementation Report V5
+IMPLEMENTED+TESTED: backend/app/providers/{nvidia_base,nvidia_llm,nvidia_embeddings,nvidia_reranker}.py (retry/backoff/429, no-retry-401, query/passage, dimension validation, structured Pydantic), config NVIDIA_*, factories wired, diagnostics nvidia layered + GET /system/diagnostics/nvidia, frontend provider indicator, mocked tests (22 passed, 1 live skipped NVIDIA_LIVE_TESTS). Extractive fallback preserved, citation validation preserved.
+ACTIVATED live (key supplied by user, never stored in repo): LLM nemotron-3.5-bolt-e4b chat "OK" + structured JSON cited abc/98 tokens; embeddings nemotron-3.5-embed-1b 2048-dim query+passage; reranker nemotron-3.5-rerank-8b ordered correctly (fixed schema to {text}/logit after 400). Note: 401 observed after repeated calls in full suite (quota) — direct calls succeed. Benchmarks V5 full NOT RUN.
+Supabase MCP: NOT VERIFIED — opencode mcp list shows only claude-mem; supplied config absent from opencode.json; no project inspected, no mutations. Docs: SUPABASE_MCP_INSPECTION/SCHEMA_ANALYSIS/INTEGRATION_PLAN/SECURITY_REVIEW.
+Commands: python -m pytest backend/tests -q; NVIDIA_LIVE_TESTS=true python -m pytest backend/tests/test_v5_nvidia_mock.py::test_nvidia_live_skipped_by_default (requires key)
+KNOWN LIMITATIONS: as above. Not production-ready.

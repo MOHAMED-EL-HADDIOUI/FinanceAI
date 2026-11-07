@@ -1,0 +1,2 @@
+# Threat model
+Assets: documents, conversations, credentials. Threats: unauthenticated access (401), privilege escalation (403 tested), cross-user conversation access (checked user_id), duplicate/malicious upload (size/ext/checksum, PDF parse errors), prompt injection via documents (extractive answers, no tool execution, no LLM by default), fabricated citations (citations only from retrieved chunks, page endpoint validates id), secrets (env only, .env.example no keys). Limitations: dev SECRET_KEY, no rate limiting yet, no OCR, hash embeddings not semantic — see LIMITATIONS.

@@ -1,0 +1,2 @@
+# LLM (FR)
+Abstraction LLMProvider: none (extractive), mock (tests), OpenAI-compatible, Ollama. Config env uniquement (LLM_PROVIDER/MODEL/API_KEY/BASE_URL/TIMEOUT/RETRIES/TEMP). Structured output JSON validé Pydantic, usage tokens remontés si fourni, retry/timeout, erreurs -> abstention/fallback extractive, jamais de clés loggées. Prompt: système séparé, evidence délimitée untrusted, seuls ids retrievals citables.

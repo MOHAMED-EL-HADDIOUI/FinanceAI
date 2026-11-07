@@ -1,0 +1,2 @@
+# Évaluation (FR)
+Dataset synthétique 32 questions (24 answerable, 8 unanswerable/ambiguës/injection) FR/AR/EN, version v2-synthetic-1.0. Métriques: Recall@5/@10, HitRate@10, MRR, nDCG@10, citation precision (=hit rate evidence), abstention correctness. Résultats réels hash/hybrid: voir docs/evaluation/RAG_V2_REPORT.md (ex. hybrid Recall@5 0.8542, MRR 0.666, nDCG 0.734). Faithfulness sémantique nécessite évaluation humaine/LLM judge séparée, pas prouvée par similarité string.

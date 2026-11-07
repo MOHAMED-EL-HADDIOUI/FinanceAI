@@ -1,0 +1,3 @@
+# Real Document Sources
+No official documents imported in this prototype. All 5 demo documents in backend/app/main.py DEMO are synthetic, labeled DEMONSTRATION DATA, and must not be presented as Moroccan law.
+Official institutions to source from (verify URL/title/date before import, do not scrape restricted sources): Ministère de l'Économie et des Finances (finances.gov.ma), Trésorerie Générale du Royaume (tgr.gov.ma), Direction Générale des Impôts (dgi.gov.ma), Administration des Douanes (douane.gov.ma). Import procedure: download public PDF, record URL/title/institution/date/reference/version/page, upload via ADMIN, verify chunks/pages before activation.

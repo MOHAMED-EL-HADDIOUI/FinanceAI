@@ -1,0 +1,4 @@
+# V3 Benchmark — HONEST STATUS
+BGE-M3: NOT ACTIVATED. Attempted load 2026-11-06: download timed out after 600s, HF cache incomplete (17KB config only). No silent hash fallback when sentence_transformers selected (provider raises). Real semantic proof: sentence-transformers/all-MiniLM-L6-v2 loaded from cache (384d, 57.9s load, encode shape (2,384)) — English-centric, NOT multilingual, not used as default.
+Hash baseline on v3-synthetic-1.0 (50q, 36 answerable): semantic Recall@5 0.8889 MRR 0.6273 nDCG 0.7101; lexical 0.8889/0.7167/0.779; hybrid 0.8889/0.6588/0.7348; HitRate 0.9722; abstention 1.0. See RAG_V2_REPORT.md (regenerated).
+To activate BGE-M3: pip install sentence-transformers; EMBEDDING_PROVIDER=sentence_transformers EMBEDDING_MODEL=BAAI/bge-m3 (pre-download with HF_HUB_OFFLINE=0, ensure >2GB cache), then POST /api/v1/admin/reindex.
