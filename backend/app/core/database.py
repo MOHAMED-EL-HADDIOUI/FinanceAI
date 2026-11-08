@@ -1,9 +1,12 @@
 """Engine, session factory, lifespan-safe init. No create_all at import time."""
+import logging
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
+
 from app.core.config import settings
 from app.models import Base
-import logging
+
 log = logging.getLogger(__name__)
 
 _pool_args = {"pool_pre_ping": True} if not settings.DATABASE_URL.startswith("sqlite") else {"connect_args": {"check_same_thread": False}}

@@ -1,8 +1,11 @@
 """Async ingestion: parse → chunk → embed → persist, via IngestionJob + outbox (idempotent, retry, DLQ)."""
-import hashlib, json, io
-from app.models import Document, Chunk, IngestionJob
-from app.services import chunk_text, embed, detect_lang
+import io
+import json
+
 from app.embeddings import get_embedding_provider
+from app.models import Chunk, Document, IngestionJob
+from app.services import chunk_text, embed
+
 
 def _extract(ext: str, data: bytes) -> str:
     if ext == "pdf":

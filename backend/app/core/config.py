@@ -1,8 +1,11 @@
 import os
+
 try:
     from dotenv import load_dotenv; load_dotenv()
 except ImportError: pass
 from pydantic_settings import BaseSettings
+
+
 class Settings(BaseSettings):
     ENV: str = os.getenv("ENV","development")
     DATABASE_URL: str = os.getenv("DATABASE_URL","sqlite:///./financeai.db")

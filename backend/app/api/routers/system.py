@@ -1,16 +1,19 @@
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+import json
+
+from fastapi import APIRouter, Depends
 from fastapi.responses import PlainTextResponse
-from sqlalchemy.orm import Session
+from pydantic import BaseModel
 from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app.core.config import settings, validate_production
 from app.core.database import get_db
 from app.core.dependencies import current_user, require_role
-from app.core.config import settings, validate_production
-from app.models import Document
-from app.servicelayer.retrieval_service import hybrid_retrieve, chunks_by_query
-from app.services import evaluate
 from app.embeddings import embedding_info, get_embedding_provider
 from app.llm import get_llm_provider
+from app.models import Document
+from app.servicelayer.retrieval_service import chunks_by_query, hybrid_retrieve
+from app.services import evaluate
 
 router = APIRouter()
 
@@ -70,7 +73,7 @@ def reindex(db: Session = Depends(get_db), u=Depends(require_role("ADMIN", "DOCU
 
 @router.get("/api/v1/evaluation/dataset")
 def eval_dataset(u=Depends(current_user)):
-    from app.evaluation.dataset import QUESTIONS, DATASET_VERSION
+    from app.evaluation.dataset import DATASET_VERSION, QUESTIONS
     return {"version": DATASET_VERSION, "questions": QUESTIONS}
 
 @router.post("/api/v1/evaluation/benchmark")
@@ -86,7 +89,6 @@ def eval_benchmark(db: Session = Depends(get_db), u=Depends(require_role("ADMIN"
 
 @router.post("/api/v1/evaluation/run")
 def eval_run(body: EvalRunReq, db: Session = Depends(get_db), u=Depends(current_user)):
-    from app.services import evaluate
     chunks = chunks_by_query(db)
     return evaluate(body.questions, lambda q: __import__("app.services", fromlist=["retrieve"]).retrieve(q, chunks))
 

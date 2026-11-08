@@ -1,5 +1,7 @@
 from app.core.config import settings
-from app.providers.nvidia_base import post_with_retry, auth_headers
+from app.providers.nvidia_base import auth_headers, post_with_retry
+
+
 class NvidiaReranker:
     name="nvidia"
     def __init__(self): self.url=settings.NVIDIA_RERANK_URL; self.model=settings.NVIDIA_RERANK_MODEL

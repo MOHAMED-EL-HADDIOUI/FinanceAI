@@ -1,9 +1,11 @@
 """Governance service: single enforcement point for lifecycle transitions."""
+import datetime
+
 from fastapi import HTTPException
 from sqlalchemy import text
-from app.models import Document, ReviewAssignment, LifecycleEvent
+
 from app.activity_service import record_activity, record_audit
-import datetime
+from app.models import Document, LifecycleEvent, ReviewAssignment
 
 TRANSITIONS = {"submit-review": ("draft", "under_review"), "approve": ("under_review", "validated"),
                "reject": ("under_review", "rejected"), "publish": ("validated", "in_force"), "withdraw": ("in_force", "withdrawn")}

@@ -1,7 +1,11 @@
 """Embedding provider abstraction. Hash = deterministic test-only baseline. SentenceTransformers = real multilingual (lazy import, downloads model once, cached)."""
-import hashlib, math, re
+import hashlib
+import math
+import re
 from functools import lru_cache
+
 from app.core.config import settings
+
 
 def _normalize(v):
     n=math.sqrt(sum(x*x for x in v)) or 1.0
@@ -15,7 +19,8 @@ class HashEmbeddingProvider:
         if text is None: raise ValueError("text is None")
         vec=[0.0]*self.dimension
         for t in re.findall(r'\w+', (text or "").lower()):
-            h=int(hashlib.md5(t.encode()).hexdigest()[:8],16); vec[h%self.dimension]+=1.0; vec[(h//self.dimension)%self.dimension]+=0.5
+            h=int(hashlib.md5(t.encode()).hexdigest()[:8],16)  # noqa: S324 - test-only deterministic token hashing, not security/password use
+            vec[h%self.dimension]+=1.0; vec[(h//self.dimension)%self.dimension]+=0.5
         return _normalize(vec)
     def get_model_name(self): return self.model_name
     def get_embedding_dimension(self): return self.dimension

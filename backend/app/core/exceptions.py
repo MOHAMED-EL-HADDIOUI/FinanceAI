@@ -1,8 +1,11 @@
 """Safe error envelope + global handlers (no stack/schema leak in prod)."""
 import traceback
+
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
+
 from app.core.config import settings
+
 
 def install_handlers(app: FastAPI) -> None:
     @app.exception_handler(HTTPException)

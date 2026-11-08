@@ -1,4 +1,6 @@
 from app.core.config import settings
+
+
 class IdentityReranker:
     name="none"
     def rerank(self,query,ranked): return ranked
@@ -11,7 +13,7 @@ class CrossEncoderReranker:
         except ImportError: return ranked
         if self._m is None: self._m=CrossEncoder(self.model_name)
         scores=self._m.predict([(query,c["content"]) for c in ranked])
-        for c,s in zip(ranked,scores): c["rerank_score"]=float(s)
+        for c,s in zip(ranked,scores, strict=False): c["rerank_score"]=float(s)
         return sorted(ranked,key=lambda c:-c.get("rerank_score",0))
 def get_reranker():
     p=(settings.RERANKER_PROVIDER or "none").lower()

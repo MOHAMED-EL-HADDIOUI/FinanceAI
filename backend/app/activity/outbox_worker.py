@@ -1,5 +1,9 @@
 """Autonomous outbox daemon: python -m app.activity.outbox_worker (at-least-once, idempotent)."""
-import os,time,signal,datetime,sys
+import os
+import signal
+import sys
+import time
+
 sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUTBOX_ENABLED=os.getenv("OUTBOX_WORKER_ENABLED","true")=="true"
 POLL=float(os.getenv("OUTBOX_POLL_INTERVAL_SECONDS","3"))
@@ -11,7 +15,6 @@ def stop(*a): global _stop; _stop=True
 if __name__=="__main__":
     signal.signal(signal.SIGINT,stop); signal.signal(signal.SIGTERM,stop)
     from app.main import SessionLocal
-    from app.models import OutboxEvent
     from app.outbox_worker import process_once
     print(f"outbox worker {WORKER_ID} started",flush=True)
     while not _stop:

@@ -1,5 +1,10 @@
-import time, random, httpx
+import random
+import time
+
+import httpx
+
 from app.core.config import settings
+
 RETRYABLE={408,429,500,502,503,504}
 def post_with_retry(url, payload, headers, timeout=None):
     timeout=timeout or settings.NVIDIA_TIMEOUT; last=None

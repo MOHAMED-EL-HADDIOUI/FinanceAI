@@ -1,11 +1,23 @@
+from collections import Counter
+
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
+
+from app.activity_service import verify_chain
 from app.core.database import get_db
 from app.core.dependencies import require_role
-from app.models import Document, Chunk, Conversation, Message, User, Feedback, LifecycleEvent, ActivityEvent, AuditEvent, OutboxEvent
-from app.activity_service import verify_chain
-from collections import Counter
-import json
+from app.models import (
+    ActivityEvent,
+    AuditEvent,
+    Chunk,
+    Conversation,
+    Document,
+    Feedback,
+    LifecycleEvent,
+    Message,
+    OutboxEvent,
+    User,
+)
 
 router = APIRouter()
 
@@ -32,7 +44,7 @@ def audit_integrity(db: Session = Depends(get_db), u=Depends(require_role("ADMIN
 
 @router.get("/api/v1/admin/dashboard")
 def dashboard(db: Session = Depends(get_db), u=Depends(require_role("ADMIN", "DOCUMENT_MANAGER"))):
-    return {"documents": db.query(Document).count(), "chunks": db.query(Chunk).count(), "conversations": db.query(Conversation).count(), "messages": db.query(Message).count(), "users": db.query(User).count(), "abstentions": db.query(Message).filter(Message.abstained == True).count(), "audit_logs": db.query(__import__("app.models", fromlist=["AuditLog"]).AuditLog).count()}
+    return {"documents": db.query(Document).count(), "chunks": db.query(Chunk).count(), "conversations": db.query(Conversation).count(), "messages": db.query(Message).count(), "users": db.query(User).count(), "abstentions": db.query(Message).filter(Message.abstained.is_(True)).count(), "audit_logs": db.query(__import__("app.models", fromlist=["AuditLog"]).AuditLog).count()}
 
 @router.get("/api/v1/admin/audit-logs")
 def audits(db: Session = Depends(get_db), u=Depends(require_role("ADMIN"))):

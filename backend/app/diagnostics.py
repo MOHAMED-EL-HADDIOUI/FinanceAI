@@ -1,6 +1,11 @@
 """V4 deep diagnostics: separates TCP vs API vs model-loaded vs inference-verified. Run: python -m app.diagnostics"""
-import socket, json, sys, time
+import json
+import socket
+import sys
+
 from app.core.config import settings
+
+
 def _tcp(h,p,t=1.5):
     try:
         with socket.create_connection((h,p),timeout=t): return True
@@ -26,7 +31,9 @@ def run_diagnostics():
     out["embeddings"]=emb
     # DB
     try:
-        from app.main import engine; from sqlalchemy import text
+        from sqlalchemy import text
+
+        from app.core.database import engine
         with engine.connect() as c: c.execute(text("SELECT 1"))
         db={"sqlite":settings.DATABASE_URL.startswith("sqlite"),"postgres":not settings.DATABASE_URL.startswith("sqlite"),"pgvector":"NOT_VERIFIED"}
     except Exception as e: db={"error":str(e)[:200]}

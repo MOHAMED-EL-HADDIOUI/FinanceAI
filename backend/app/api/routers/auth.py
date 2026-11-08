@@ -1,12 +1,18 @@
-from fastapi import APIRouter, Depends, HTTPException, Response, Request, Cookie
+import secrets
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
+
+from app.activity_service import record_activity
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.dependencies import current_user
-from app.servicelayer.auth_service import login as svc_login, register as svc_register, refresh as svc_refresh, logout_all as svc_logout_all, change_password as svc_change_pw
-import secrets
-from app.core.config import settings
-from app.activity_service import record_activity
+from app.servicelayer.auth_service import change_password as svc_change_pw
+from app.servicelayer.auth_service import login as svc_login
+from app.servicelayer.auth_service import logout_all as svc_logout_all
+from app.servicelayer.auth_service import refresh as svc_refresh
+from app.servicelayer.auth_service import register as svc_register
 
 router = APIRouter()
 

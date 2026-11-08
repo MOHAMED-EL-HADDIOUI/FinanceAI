@@ -1,6 +1,11 @@
-import hashlib, json, datetime
+import hashlib
+import json
+
 from sqlalchemy import text
+
 from app.models import ActivityEvent, AuditEvent
+
+
 def _hash(prev,data): return hashlib.sha256((prev+json.dumps(data,sort_keys=True,default=str)).encode()).hexdigest()
 def record_activity(db,user_id,role,event_type,category,action,resource_type="",resource_id="",outcome="SUCCESS",meta=None):
     e=ActivityEvent(event_type=event_type,event_category=category,action=action,actor_user_id=str(user_id),actor_role=role,resource_type=resource_type,resource_id=str(resource_id),outcome=outcome,meta=json.dumps(meta or {}))

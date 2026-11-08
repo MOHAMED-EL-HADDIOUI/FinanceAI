@@ -1,6 +1,9 @@
 """Outbox worker: at-least-once, idempotent via event_id unique processing. Run: python -m app.outbox_worker --once"""
-import sys, time, datetime
+import datetime
+
 from app.models import OutboxEvent
+
+
 def claim_events(db,limit=10):
     # Postgres: SELECT FOR UPDATE SKIP LOCKED; SQLite: serialized
     try:

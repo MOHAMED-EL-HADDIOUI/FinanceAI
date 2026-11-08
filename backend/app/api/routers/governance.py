@@ -1,11 +1,21 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
-from app.core.database import get_db
-from app.core.dependencies import current_user, require_role, require_perm, pagination, paginate
-from app.servicelayer.governance_service import enforce_transition, TRANSITIONS
-from app.models import Document, ReviewAssignment, SourceVerification, LifecycleEvent, User
+
 from app.activity_service import record_audit
+from app.core.database import get_db
+from app.core.dependencies import (
+    current_user,
+    require_perm,
+    require_role,
+)
+from app.models import (
+    Document,
+    ReviewAssignment,
+    SourceVerification,
+    User,
+)
+from app.servicelayer.governance_service import enforce_transition
 
 router = APIRouter()
 

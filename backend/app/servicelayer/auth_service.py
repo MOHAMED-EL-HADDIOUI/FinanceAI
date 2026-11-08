@@ -1,32 +1,43 @@
 """Auth service: login with lockout, refresh rotation + reuse detection, logout-all."""
-import hashlib, datetime
+import datetime
+import hashlib
+
 from fastapi import HTTPException, Response
-from app.models import User, UserSession
-from app.core.security import hash_pw, verify_pw, make_token, make_refresh_token, is_locked, next_lockout
-from app.core.ratelimit import record_failure
+
 from app.activity_service import record_activity, record_audit
+from app.core.security import (
+    hash_pw,
+    is_locked,
+    make_refresh_token,
+    make_token,
+    next_lockout,
+    verify_pw,
+)
+from app.models import User, UserSession
+
 
 def _hash_token(t: str) -> str:
     return hashlib.sha256(t.encode()).hexdigest()
 
 def login(db, email: str, password: str, response: Response):
     u = db.query(User).filter(User.email == email).first()
+    # lockout columns live on User via extended schema; tolerate missing
+    if u and is_locked(getattr(u, "locked_until", None)):
+        raise HTTPException(423, "Account temporarily locked after repeated failures")
     if not u or not verify_pw(password, u.password_hash):
+        if u and hasattr(u, "failed_attempts"):
+            u.failed_attempts = (getattr(u, "failed_attempts", 0) or 0) + 1
+            u.locked_until = next_lockout(u.failed_attempts)
+            db.add(u)
         record_activity(db, "", "", "auth.login_failed", "SECURITY", "LOGIN_FAILED", outcome="FAILURE")
         db.commit()
         raise HTTPException(401, "Invalid credentials")
-    from app.models import User as U
-    # lockout columns live on User via extended schema; tolerate missing
-    attempts = getattr(u, "failed_attempts", 0) or 0
-    locked = getattr(u, "locked_until", None)
-    if is_locked(locked):
-        raise HTTPException(423, "Account temporarily locked after repeated failures")
-    attempts = 0
     if hasattr(u, "failed_attempts"):
         u.failed_attempts = 0; u.locked_until = None
     access = make_token(u)
     try:
         import jwt as _j
+
         from app.core.config import settings as _s
         _jti = _j.decode(access, _s.SECRET_KEY, algorithms=["HS256"], options={"verify_signature": False}).get("jti", "")
     except Exception:

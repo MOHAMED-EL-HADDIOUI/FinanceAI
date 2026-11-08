@@ -1,6 +1,10 @@
-import uuid, json, datetime
-from sqlalchemy import String, Text, Integer, Float, Boolean, ForeignKey, DateTime, JSON
+import datetime
+import uuid
+
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+
 class Base(DeclarativeBase): pass
 def now(): return datetime.datetime.utcnow()
 def uid(): return str(uuid.uuid4())

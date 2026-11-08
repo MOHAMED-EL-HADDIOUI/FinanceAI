@@ -13,3 +13,6 @@ logs/
 backend.log
 frontend.log
 
+.mypy_cache/
+frontend/tsconfig.tsbuildinfo
+

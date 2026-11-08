@@ -1,16 +1,17 @@
+import json
+import uuid
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
+
+from app.activity_service import record_activity, record_audit
 from app.core.database import get_db
 from app.core.dependencies import current_user
-from app.models import Conversation, Message, Feedback
-from app.services import grounded_answer
-from app.servicelayer.retrieval_service import hybrid_retrieve, chunks_by_query
-from app.embeddings import get_embedding_provider
 from app.llm import get_llm_provider
-from app.activity_service import record_activity, record_audit
-from app.models import AuditLog
-import json, uuid
+from app.models import AuditLog, Conversation, Feedback, Message
+from app.servicelayer.retrieval_service import chunks_by_query, hybrid_retrieve
+from app.services import grounded_answer
 
 router = APIRouter()
 

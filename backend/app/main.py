@@ -1,16 +1,23 @@
 """Thin application factory. Business logic lives in routers/services; no create_all at import."""
-import hashlib, json
+import hashlib
+import json
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
 from app.core.config import settings, validate_production
-from app.core.database import engine, SessionLocal, get_db, init_db
+from app.core.database import SessionLocal, init_db
 from app.core.exceptions import install_handlers
-from app.core.middleware import SecurityHeadersMiddleware, RateLimitMiddleware, CsrfMiddleware
-from app.models import Base, User, Document, Chunk
+from app.core.middleware import (
+    CsrfMiddleware,
+    RateLimitMiddleware,
+    SecurityHeadersMiddleware,
+)
 from app.core.security import hash_pw
-from app.services import chunk_text, embed
 from app.embeddings import get_embedding_provider
+from app.models import Chunk, Document, User
+from app.services import chunk_text, embed
 
 DEMO = [
     ("Guide de démonstration — Exécution de la dépense publique", "Dépenses publiques", "fr", "Les principales étapes de l'exécution de la dépense publique sont : l'engagement, la liquidation, l'ordonnancement et le paiement. L'engagement constate l'affectation des crédits. L'ordonnancement est l'acte par lequel l'ordonnateur donne l'ordre de payer."),
@@ -56,7 +63,7 @@ def create_app() -> FastAPI:
     app.add_middleware(RateLimitMiddleware)
     app.add_middleware(SecurityHeadersMiddleware)
     install_handlers(app)
-    from app.api.routers import auth, documents, chat, governance, admin, system
+    from app.api.routers import admin, auth, chat, documents, governance, system
     app.include_router(auth.router)
     app.include_router(documents.router)
     app.include_router(chat.router)

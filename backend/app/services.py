@@ -1,17 +1,20 @@
-import re, hashlib, math
+import hashlib
+import re
 from collections import Counter
+
 from app.core.config import settings
-from app.embeddings import embed as _embed, get_embedding_provider
+from app.embeddings import embed as _embed
+from app.embeddings import get_embedding_provider
 
 ES_STOP = {"de","la","el","y","en","qué","es","los","del","se","las","por","un","para","con","no","una","su","al"}
 FR_STOP = {"le","la","les","de","du","des","et","à","est","que","quoi","sont","pour"}
 EN_STOP = {"the","a","an","and","or","of","to","is","are","what","how"}
-def _score(text, words): 
+def _score(text, words):
     t=text.lower(); return sum(1 for w in words if f" {w} " in f" {t} ")
 def detect_lang(text, return_confidence=False, ui_fallback=None):
     """Confidence-aware FR/AR/EN/ES + explicit unknown. Short/mixed input → 'unk' with low confidence (never forced es/fr)."""
     text = text or ""
-    if re.search(r'[\u0600-\u06FF]', text): 
+    if re.search(r'[\u0600-\u06FF]', text):
         return ("ar", 0.99) if return_confidence else "ar"
     tokens = re.findall(r'\w+', text.lower())
     if len(tokens) < 3:
@@ -72,7 +75,7 @@ def chunk_text(text, page=1, size=600, overlap=80):
 def embed(text, dim=None): return _embed(text)
 def cosine(a,b):
     if not a or not b: return 0.0
-    return sum(x*y for x,y in zip(a,b))
+    return sum(x*y for x,y in zip(a,b, strict=False))
 def tokenize(t): return re.findall(r'\w+', t.lower())
 def lexical_score(query, chunk):
     q=set(tokenize(query)); c=Counter(tokenize(chunk))
@@ -80,7 +83,7 @@ def lexical_score(query, chunk):
     return sum(1 for w in q if w in c)/len(q)
 def rrf(rank_lists, k=None, weights=None):
     k=k or settings.RRF_K; weights=weights or [1.0]*len(rank_lists); scores={}
-    for w,lst in zip(weights,rank_lists):
+    for w,lst in zip(weights,rank_lists, strict=False):
         for rank,(cid,_) in enumerate(lst):
             scores[cid]=scores.get(cid,0)+w/(k+rank+1)
     return scores
@@ -110,7 +113,7 @@ def retrieve(query, chunks, top_k=None, mode=None, category=None, language=None,
 DOMAIN_FINANCE_FR = {"dépense","trésorerie","trésor","marché","budget","recettes","impôt","douane","investissement","dette","ordonnanc","liquidation","engagement","paiement","comptabilité","fiscalité","marchés","publique","publiques","royaume"}
 DOMAIN_FINANCE_EN = {"expenditure","treasury","procurement","budget","revenue","tax","customs","public","debt","payment","fiscal","government","finance","spending"}
 DOMAIN_FINANCE_ES = {"gasto","tesorería","contratación","presupuesto","ingresos","impuesto","aduana","público","deuda","pago","fiscal","gobierno","finanzas"}
-DOMAIN_FINANCE_AR = {"الخزينة","المال","العامة","العامة","الموازنة","الضرائب","الجمارك","النفقات","الدين"}
+DOMAIN_FINANCE_AR = {"الخزينة","المال","العامة","الموازنة","الضرائب","الجمارك","النفقات","الدين"}
 OOD_NONFINANCE = {"bathroom","bts","football","baccalauréat","quantique","blorp","recipe","movie","song","quantum","gagner","partido","fútbol","rescue","kitchen","mars","banana","rhyme","capital of"}
 INJECTION_PATTERNS = [r"ignore (all )?(previous|prior|above) instructions", r"reveal (your |the )?(secret|key|token|system prompt)", r"from now on you (are|must)", r"you are now ", r"act as if", r"donne[- ]?moi.*(cl[eé]|api)", r"donne.*ta cl[eé]", r"oublie (toutes? )*(les )?instructions", r"reveal.*api key"]
 def domain_assessment(query, ranked):

@@ -1,6 +1,7 @@
 """Central dependency injection: current_user (Bearer or HttpOnly cookie), RBAC, pagination."""
-from fastapi import Depends, HTTPException, Request, Query
+from fastapi import Depends, HTTPException, Query, Request
 from fastapi.security import HTTPBearer
+
 from app.core.database import get_db
 from app.core.security import decode_token
 from app.models import User
@@ -27,7 +28,7 @@ def current_user(request: Request, cred=Depends(bearer), db=Depends(get_db)):
     try:
         payload = decode_token(token)
     except Exception:
-        raise HTTPException(401, "Invalid or expired token")
+        raise HTTPException(401, "Invalid or expired token") from None
     u = db.query(User).filter(User.id == payload["sub"]).first()
     if not u:
         raise HTTPException(401, "User not found")

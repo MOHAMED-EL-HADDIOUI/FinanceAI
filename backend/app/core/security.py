@@ -1,6 +1,12 @@
 """Central auth/crypto primitives: PBKDF2, JWT with exp/iat/jti, refresh rotation, lockout."""
-import hashlib, hmac, secrets, uuid, datetime, os
+import datetime
+import hashlib
+import hmac
+import secrets
+import uuid
+
 import jwt
+
 from app.core.config import settings
 
 ALLOWED_ALGS = ["HS256"]

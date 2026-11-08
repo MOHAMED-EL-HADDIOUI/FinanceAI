@@ -1,7 +1,9 @@
 from app.core.config import settings
-from app.providers.nvidia_base import post_with_retry, auth_headers
+from app.providers.nvidia_base import auth_headers, post_with_retry
+
+
 class NvidiaEmbeddingProvider:
-    name="nvidia"; 
+    name="nvidia"
     def __init__(self): self.base=settings.NVIDIA_EMBEDDING_BASE_URL.rstrip("/"); self.model_name=settings.NVIDIA_EMBEDDING_MODEL; self._dim=None
     def embed_documents(self,texts,input_type="passage"):
         if any(t is None for t in texts): raise ValueError("None text")

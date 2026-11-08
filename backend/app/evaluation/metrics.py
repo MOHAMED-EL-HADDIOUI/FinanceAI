@@ -2,6 +2,7 @@
 import math
 from collections import defaultdict
 
+
 def _relevant(ranked, q):
     rel = []
     for i, r in enumerate(ranked, 1):

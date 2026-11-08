@@ -1,10 +1,13 @@
 """Retrieval service: pgvector + FTS when on Postgres, bounded SQL otherwise. No full-load N+1."""
 import json
-from sqlalchemy import func, text
-from app.models import Chunk, Document, SourceVerification
+
+from sqlalchemy import text
+
 from app.core.config import settings
 from app.embeddings import get_embedding_provider
+from app.models import Chunk, Document, SourceVerification
 from app.services import retrieve as legacy_retrieve  # fallback for SQLite path
+
 
 def chunks_by_query(db, *, category=None, language=None, year=None, limit=2000, research_mode=False):
     """JOIN-based bounded fetch (replaces all_chunks()). Filters in SQL, no per-chunk queries."""
@@ -45,13 +48,14 @@ def hybrid_retrieve(db, query, *, top_k=None, mode=None, category=None, language
             return pg_hybrid(db, query, top_k=top_k, mode=mode, category=category, language=language, rerank=rerank)
         except Exception:
             db.rollback()  # clear aborted transaction before falling back
-            pass  # fall through to bounded legacy (pgvector ext may be missing in dev)
+            # fall through to bounded legacy (pgvector ext may be missing in dev)
     chunks = chunks_by_query(db, category=category, language=language)
     return legacy_retrieve(query, chunks, top_k=top_k, mode=mode, category=category, language=language, rerank=rerank)
 
 def pg_hybrid(db, query, top_k, mode, category, language, rerank):
     """Dense (pgvector) + lexical (tsvector) ranked in SQL, fused with RRF in Python over candidates only."""
-    from app.services import embed as _embed, rrf
+    from app.services import embed as _embed
+    from app.services import rrf
     qvec = _embed(query)
     active = get_embedding_provider().get_model_name()
     qvec_str = "[" + ",".join(f"{v:.6f}" for v in qvec) + "]"
@@ -61,9 +65,9 @@ def pg_hybrid(db, query, top_k, mode, category, language, rerank):
     if language: where.append("d.language=:lang"); params["lang"] = language
     where_sql = " AND ".join(where)
     # Dense path (pgvector column; exact cosine over SQL-filtered candidates — 2048 > ANN cap by design)
-    sql_dense = f"""SELECT c.id, c.document_id, d.title, d.category, d.language, c.page_number, c.content, c.embedding_model, 1 - (c.embedding_vector <=> CAST(:qvec AS vector)) AS score FROM document_chunks c JOIN documents d ON d.id=c.document_id WHERE {where_sql} AND c.embedding_vector IS NOT NULL ORDER BY c.embedding_vector <=> CAST(:qvec AS vector) LIMIT :limit"""
+    sql_dense = f"""SELECT c.id, c.document_id, d.title, d.category, d.language, c.page_number, c.content, c.embedding_model, 1 - (c.embedding_vector <=> CAST(:qvec AS vector)) AS score FROM document_chunks c JOIN documents d ON d.id=c.document_id WHERE {where_sql} AND c.embedding_vector IS NOT NULL ORDER BY c.embedding_vector <=> CAST(:qvec AS vector) LIMIT :limit"""  # noqa: S608 - where_sql composes fixed condition strings; all user values stay bound params
     # Lexical path (accent-insensitive FTS via immutable_unaccent; original content untouched)
-    sql_lex = f"""SELECT c.id, ts_rank(to_tsvector('simple', immutable_unaccent(c.content)), plainto_tsquery('simple', immutable_unaccent(:q))) AS score FROM document_chunks c JOIN documents d ON d.id=c.document_id WHERE {where_sql} AND to_tsvector('simple', immutable_unaccent(c.content)) @@ plainto_tsquery('simple', immutable_unaccent(:q)) ORDER BY score DESC LIMIT :limit"""
+    sql_lex = f"""SELECT c.id, ts_rank(to_tsvector('simple', immutable_unaccent(c.content)), plainto_tsquery('simple', immutable_unaccent(:q))) AS score FROM document_chunks c JOIN documents d ON d.id=c.document_id WHERE {where_sql} AND to_tsvector('simple', immutable_unaccent(c.content)) @@ plainto_tsquery('simple', immutable_unaccent(:q)) ORDER BY score DESC LIMIT :limit"""  # noqa: S608 - same justification: fixed clauses + bound params only
     dense = db.execute(text(sql_dense), params).fetchall()
     lex = db.execute(text(sql_lex), params).fetchall() if mode != "semantic" else []
     if mode == "lexical":

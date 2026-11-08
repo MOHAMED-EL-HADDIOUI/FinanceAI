@@ -1,10 +1,16 @@
 """Benchmark runner: python -m app.evaluation.run_benchmark (run from backend/, needs DB seeded or will report)."""
-import json, time, sys, os
+import json
+import os
+import sys
+import time
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__),".."))
-from app.evaluation.dataset import QUESTIONS, DATASET_VERSION
-from app.evaluation.metrics import run_retrieval_eval
-from app.embeddings import embedding_info
 from app.core.config import settings
+from app.embeddings import embedding_info
+from app.evaluation.dataset import DATASET_VERSION, QUESTIONS
+from app.evaluation.metrics import run_retrieval_eval
+
+
 def main():
     try:
         from app.main import SessionLocal, all_chunks

@@ -1,8 +1,12 @@
 """LLM provider abstraction. none/mock work offline; openai-compatible/ollama need env config, never hardcoded keys."""
-import json, time
+import json
+import time
+
 import httpx
 from pydantic import BaseModel
+
 from app.core.config import settings
+
 
 class LLMResponse(BaseModel):
     answer: str
@@ -27,7 +31,7 @@ class MockProvider:
         # messages: system + user containing [CHUNK id] evidences; mock picks first evidence verbatim
         user="\n".join(m.get("content","") for m in messages if m.get("role")=="user")
         import re
-        m=re.search(r"\[CHUNK ([^\]]+)\].*?content:\s*(.+?)(?:\n\[CHUNK|\Z)", user, re.S)
+        m=re.search(r"\[CHUNK ([^\]]+)\].*?content:\s*(.+?)(?:\n\[CHUNK|\Z)", user, re.DOTALL)
         if not m: return LLMResponse(answer="",abstained=True,limitations=["mock: no evidence"])
         return LLMResponse(answer=m.group(2).strip()[:800], cited_chunk_ids=[m.group(1).strip()], usage={"prompt_tokens":len(user.split()),"completion_tokens":10})
     def get_model_info(self): return {"provider":"mock","configured":True,"model":"mock-deterministic"}

@@ -1,0 +1,29 @@
+line-length = 200
+
+[lint]
+select = ["E", "F", "W", "I", "B", "C4", "BLE", "S", "UP"]
+ignore = [
+    "B008",   # FastAPI Depends() in defaults is the standard dependency-injection idiom
+    "DTZ003", # legacy utcnow() in pre-existing modules; new modules use datetime.now(timezone.utc)
+    "S110",   # try/except/pass used at deliberate fallback boundaries (logged or documented)
+    "E701", "E702", "E501",  # compact one-liner diagnostics/scripts style (historical); line length not enforced project-wide
+    "I001",                 # lazy function-level imports are intentional (heavy/optional deps); top-level blocks are isort-clean
+]
+per-file-ignores = {
+    "backend/app/validation/*" = ["BLE001", "B904"],    # diagnostic scripts: report-and-exit is the intended behavior
+    "backend/app/migrations/*" = ["S110"],
+    "backend/tests/*" = ["S101", "BLE001"],            # test assertions + assert-raises patterns
+    "backend/app/llm.py" = ["BLE001"],                  # provider adapters: retry/exhaust as designed
+    "backend/app/providers/*" = ["BLE001", "S311"],       # S311: jitter backoff randomness, not crypto/keys
+    "backend/app/core/config.py" = ["S105"],             # dev SECRET_KEY default; production gate enforces >=32 chars
+    "backend/app/services.py" = ["BLE001"],             # answerability fallback boundary
+    "backend/app/servicelayer/*" = ["BLE001"],          # retrieval fallback + diagnostics
+    "backend/app/core/*" = ["BLE001"],
+    "backend/app/activity_service.py" = ["BLE001"],
+    "backend/app/diagnostics.py" = ["BLE001"],
+    "backend/app/outbox_worker.py" = ["BLE001"],           # worker loops catch-all + continue is intended recovery
+    "backend/app/activity/outbox_worker.py" = ["BLE001"],
+    "backend/app/embeddings.py" = ["BLE001"],              # provider loading fallback boundaries
+    "backend/app/api/routers/system.py" = ["BLE001"],
+    "backend/app/evaluation/run_benchmark.py" = ["BLE001"],
+}

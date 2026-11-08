@@ -1,4 +1,7 @@
-import logging, json, sys
+import logging
+import sys
+
+
 def setup_logging():
     h=logging.StreamHandler(sys.stdout)
     h.setFormatter(logging.Formatter('{"level":"%(levelname)s","msg":"%(message)s"}'))

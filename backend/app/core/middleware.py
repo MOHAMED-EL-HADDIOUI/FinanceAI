@@ -1,7 +1,9 @@
 """Request-id + security headers + endpoint-specific CSRF middleware."""
 import uuid
+
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
+
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):

@@ -1,6 +1,9 @@
 """Auth rate limiting: Redis when available, safe in-memory fallback. Never silently disabled in prod."""
-import time, logging
+import logging
+import time
+
 from app.core.config import settings
+
 log = logging.getLogger(__name__)
 _store: dict[str, list[float]] = {}
 _redis = None

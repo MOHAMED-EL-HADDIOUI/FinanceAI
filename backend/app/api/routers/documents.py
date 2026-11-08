@@ -1,12 +1,14 @@
 import hashlib
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
+
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.orm import Session
+
+from app.activity_service import record_activity, record_audit
 from app.core.database import get_db
 from app.core.dependencies import current_user, require_role
 from app.models import Document, IngestionJob
-from app.services import detect_lang
 from app.servicelayer.ingestion import parse_upload, run_job
-from app.activity_service import record_activity, record_audit
+from app.services import detect_lang
 
 router = APIRouter()
 MAX_BYTES = 10_000_000
@@ -28,7 +30,7 @@ async def upload(file: UploadFile = File(...), title: str = "", category: str = 
     try:
         ext, _ = parse_upload(file.filename or "", data)
     except ValueError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, str(e)) from e
     checksum = hashlib.sha256(data).hexdigest()
     if db.query(Document).filter(Document.checksum == checksum).first():
         raise HTTPException(409, "Duplicate file (checksum exists)")
@@ -37,7 +39,7 @@ async def upload(file: UploadFile = File(...), title: str = "", category: str = 
         from app.servicelayer.ingestion import _extract
         text = _extract(ext, data)
     except Exception as e:
-        raise HTTPException(400, f"Extraction failed: {e}")
+        raise HTTPException(400, f"Extraction failed: {e}") from e
     if not text.strip():
         raise HTTPException(400, "Empty or scanned document: no extractable text (OCR not configured)")
     doc = Document(title=title or file.filename, category=category, language=detect_lang(text), content=text,

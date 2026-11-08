@@ -1,7 +1,9 @@
 """Phase 3 NVIDIA E2E: real embedding + retrieval + grounded_answer (LLM) per 10-scenario matrix. No secrets printed."""
-import time, json
+import json
+import time
+
 from app.core.config import settings
-from app.services import detect_lang, retrieve, grounded_answer, validate_citations
+from app.services import detect_lang, grounded_answer, retrieve, validate_citations
 
 DEMO = [
     ("d1", "Guide dépense", "Dépenses publiques", "fr", "Les principales étapes de la dépense publique sont l'engagement, la liquidation, l'ordonnancement et le paiement."),
