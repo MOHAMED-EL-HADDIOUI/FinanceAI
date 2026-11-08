@@ -27,7 +27,20 @@ export default function DocumentsPage() {
     const fd = new FormData(); fd.append("file", file);
     const r = await fetch(API + "/api/v1/documents", { method: "POST", headers: { Authorization: "Bearer " + token }, body: fd });
     const j = await r.json().catch(() => ({}));
-    if (r.ok) { setMsg(j.processing_status || "ok"); setJob(j.job_id || ""); load(token); }
+    if (r.ok) {
+      setMsg(j.processing_status || "ok"); setJob(j.job_id || ""); load(token);
+      // Poll ingestion status until ready/failed
+      if (j.id) {
+        let n = 0; const poll = setInterval(async () => {
+          n++;
+          try {
+            const s = await (await fetch(`${API}/api/v1/documents/${j.id}/ingestion-status`, { headers: { Authorization: "Bearer " + token } })).json();
+            setMsg(`ingestion: ${s.status}`);
+            if (s.status === "ready" || s.status === "dead_letter" || s.status === "failed" || n > 20) { clearInterval(poll); load(token); }
+          } catch { if (n > 20) clearInterval(poll); }
+        }, 1500);
+      }
+    }
     else setMsg(j.detail || ("status " + r.status));
   }
 
