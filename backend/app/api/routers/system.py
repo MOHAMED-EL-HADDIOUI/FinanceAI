@@ -108,6 +108,3 @@ def page_view(body: PageViewReq, db: Session = Depends(get_db), u=Depends(curren
     record_activity(db, u.id, u.role, "navigation.page_view", "NAVIGATION", "PAGE_VIEW", meta={"route": body.route}); db.commit()
     return {"recorded": True}
 
-class EvalRunReq(BaseModel): questions: list
-class PageViewReq(BaseModel): route: str = ""
-

@@ -9,7 +9,7 @@ from app.models import Base
 
 log = logging.getLogger(__name__)
 
-_pool_args = {"pool_pre_ping": True} if not settings.DATABASE_URL.startswith("sqlite") else {"connect_args": {"check_same_thread": False}}
+_pool_args: dict[str, object] = {"pool_pre_ping": True} if not settings.DATABASE_URL.startswith("sqlite") else {"connect_args": {"check_same_thread": False}}
 engine = create_engine(settings.DATABASE_URL, **_pool_args)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 

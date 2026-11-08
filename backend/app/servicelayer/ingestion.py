@@ -19,7 +19,7 @@ def _extract(ext: str, data: bytes) -> str:
         raise ValueError("DOCX extraction not configured — upload PDF/TXT/MD")
     return data.decode("utf-8", errors="ignore")
 
-def parse_upload(file_name: str, data: bytes) -> str:
+def parse_upload(file_name: str, data: bytes) -> tuple[str, str]:
     ext = file_name.rsplit(".", 1)[-1].lower() if file_name else ""
     if ext not in ("pdf", "txt", "md", "docx", "csv"):
         raise ValueError("Unsupported format")

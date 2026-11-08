@@ -27,9 +27,9 @@ def check(ip: str, path: str) -> tuple[bool, int]:
     now = time.time()
     if _redis is not None:
         try:
-            count = _redis.incr(f"rl:{key}")
+            count = int(str(_redis.incr(f"rl:{key}")))
             _redis.expire(f"rl:{key}", window)
-            ttl = _redis.ttl(f"rl:{key}")
+            ttl = int(str(_redis.ttl(f"rl:{key}")))
             return (count <= limit), max(ttl, 0)
         except Exception:
             pass
