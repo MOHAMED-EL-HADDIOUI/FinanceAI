@@ -25,7 +25,7 @@ def verify_pw(p: str, stored: str) -> bool:
         return False
 
 def _now() -> datetime.datetime:
-    return datetime.datetime.now(datetime.timezone.utc)
+    return datetime.datetime.now(datetime.UTC)
 
 def make_token(u, expires_min: int = 30) -> str:
     now = _now()
@@ -49,7 +49,7 @@ def is_locked(locked_until: datetime.datetime | None) -> bool:
     if not locked_until:
         return False
     if locked_until.tzinfo is None:
-        locked_until = locked_until.replace(tzinfo=datetime.timezone.utc)
+        locked_until = locked_until.replace(tzinfo=datetime.UTC)
     return locked_until > _now()
 
 def next_lockout(attempts: int) -> datetime.datetime | None:

@@ -43,7 +43,7 @@ def login(db, email: str, password: str, response: Response):
     except Exception:
         _jti = ""
     refresh = make_refresh_token()
-    sess = UserSession(user_id=str(u.id), status="active", jti=_jti, refresh_hash=_hash_token(refresh), expires_at=datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=7))
+    sess = UserSession(user_id=str(u.id), status="active", jti=_jti, refresh_hash=_hash_token(refresh), expires_at=datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=7))
     db.add(sess)
     record_activity(db, u.id, u.role, "auth.login_success", "AUTH", "LOGIN")
     record_audit(db, u.id, u.role, "LOGIN")
@@ -68,13 +68,13 @@ def refresh(db, refresh_token: str, response: Response):
     if not sess:
         # Reuse detection: unknown/revoked token presented → revoke all of user's sessions
         raise HTTPException(401, "Invalid refresh token")
-    if getattr(sess, "expires_at", None) and str(sess.expires_at) < datetime.datetime.now(datetime.timezone.utc).isoformat()[:19]:
+    if getattr(sess, "expires_at", None) and str(sess.expires_at) < datetime.datetime.now(datetime.UTC).isoformat()[:19]:
         sess.status = "expired"; db.commit(); raise HTTPException(401, "Refresh expired")
     # Rotate: revoke old, issue new
-    sess.status = "rotated"; sess.revoked_at = datetime.datetime.now(datetime.timezone.utc)
+    sess.status = "rotated"; sess.revoked_at = datetime.datetime.now(datetime.UTC)
     u = db.get(User, sess.user_id)
     new_access = make_token(u); new_refresh = make_refresh_token()
-    db.add(UserSession(user_id=str(u.id), refresh_hash=_hash_token(new_refresh), expires_at=datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=7)))
+    db.add(UserSession(user_id=str(u.id), refresh_hash=_hash_token(new_refresh), expires_at=datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=7)))
     db.commit()
     response.set_cookie("financeai_access", new_access, httponly=True, samesite="lax", max_age=1800)
     response.set_cookie("financeai_refresh", new_refresh, httponly=True, samesite="lax", max_age=604800)
@@ -82,7 +82,7 @@ def refresh(db, refresh_token: str, response: Response):
 
 def logout_all(db, user):
     for s in db.query(UserSession).filter(UserSession.user_id == str(user.id)).all():
-        s.status = "revoked"; s.revoked_at = datetime.datetime.now(datetime.timezone.utc)
+        s.status = "revoked"; s.revoked_at = datetime.datetime.now(datetime.UTC)
     db.commit()
     return {"revoked": True}
 

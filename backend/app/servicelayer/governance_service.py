@@ -46,7 +46,7 @@ def enforce_transition(db, doc_id, action, user):
             old.lifecycle_status = "superseded"
     if action == "approve":
         doc.validated_by = user.email
-        doc.validated_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        doc.validated_at = datetime.datetime.now(datetime.UTC).isoformat()
     db.add(LifecycleEvent(document_id=str(doc.id), actor=user.email, action=action, prev_state=cur, new_state=expected))
     reason = f"override by {user.email}" if (action in ("approve","reject") and user.role == "ADMIN" and not db.query(ReviewAssignment).filter(ReviewAssignment.document_id==doc_id, ReviewAssignment.reviewer_id==str(user.id)).first()) else ""
     meta = {"prev": cur, "new": expected, "override_reason": reason} if reason else {"prev": cur, "new": expected}
