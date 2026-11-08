@@ -7,6 +7,18 @@ class Settings(BaseSettings):
     ENV: str = os.getenv("ENV","development")
     DATABASE_URL: str = os.getenv("DATABASE_URL","sqlite:///./financeai.db")
     SECRET_KEY: str = os.getenv("SECRET_KEY","dev-only-change-me")
+    JWT_ISSUER: str = os.getenv("JWT_ISSUER","financeai")
+    JWT_AUDIENCE: str = os.getenv("JWT_AUDIENCE","financeai")
+    ACCESS_TOKEN_MINUTES: int = int(os.getenv("ACCESS_TOKEN_MINUTES","30"))
+    REFRESH_TTL_DAYS: int = int(os.getenv("REFRESH_TTL_DAYS","7"))
+    CORS_ORIGINS: str = os.getenv("CORS_ORIGINS","http://localhost:3000")
+    REDIS_URL: str = os.getenv("REDIS_URL","")
+    RATE_LIMIT_ENABLED: bool = os.getenv("RATE_LIMIT_ENABLED","true").lower()=="true"
+    RATE_LIMIT_PER_WINDOW: int = int(os.getenv("RATE_LIMIT_PER_WINDOW","200"))
+    RATE_LIMIT_WINDOW_SECONDS: int = int(os.getenv("RATE_LIMIT_WINDOW_SECONDS","60"))
+    LOCKOUT_THRESHOLD: int = int(os.getenv("LOCKOUT_THRESHOLD","5"))
+    LOCKOUT_MINUTES: int = int(os.getenv("LOCKOUT_MINUTES","15"))
+    SEED_DEMO: bool = os.getenv("SEED_DEMO","true").lower()=="true"
     EMBED_DIM: int = int(os.getenv("EMBED_DIM","384"))
     EMBEDDING_PROVIDER: str = os.getenv("EMBEDDING_PROVIDER","hash")
     EMBEDDING_MODEL: str = os.getenv("EMBEDDING_MODEL","BAAI/bge-m3")
@@ -14,7 +26,7 @@ class Settings(BaseSettings):
     EMBEDDING_BATCH_SIZE: int = int(os.getenv("EMBEDDING_BATCH_SIZE","16"))
     EMBEDDING_NORMALIZE: bool = os.getenv("EMBEDDING_NORMALIZE","true").lower()=="true"
     TOP_K: int = int(os.getenv("TOP_K","5"))
-    ABSTAIN_THRESHOLD: float = float(os.getenv("ABSTAIN_THRESHOLD","0.15"))
+    ABSTAIN_THRESHOLD: float = float(os.getenv("ABSTAIN_THRESHOLD","0.30"))
     RETRIEVAL_MODE: str = os.getenv("RETRIEVAL_MODE","hybrid")
     SEMANTIC_WEIGHT: float = float(os.getenv("SEMANTIC_WEIGHT","1.0"))
     LEXICAL_WEIGHT: float = float(os.getenv("LEXICAL_WEIGHT","1.0"))
@@ -47,8 +59,12 @@ class Settings(BaseSettings):
 def validate_production():
     issues=[]
     if settings.ENV=="production":
-        if len(settings.SECRET_KEY)<32: issues.append("SECRET_KEY must be >=32 chars in production")
+        if len(settings.SECRET_KEY)<32 or settings.SECRET_KEY=="dev-only-change-me": issues.append("SECRET_KEY must be >=32 chars in production")
         if settings.DATABASE_URL.startswith("sqlite"): issues.append("SQLite not allowed in production")
-        if not settings.NVIDIA_API_KEY: issues.append("NVIDIA_API_KEY required in production")
+        if settings.EMBEDDING_PROVIDER=="hash": issues.append("Hash embeddings not allowed in production")
+        if settings.LLM_PROVIDER=="none": issues.append("Disabled LLM provider not allowed in production")
+        if not settings.NVIDIA_API_KEY and settings.EMBEDDING_PROVIDER=="nvidia": issues.append("NVIDIA_API_KEY required in production")
+        if settings.SEED_DEMO: issues.append("SEED_DEMO must be false in production")
+        if "," in settings.CORS_ORIGINS and "*" in settings.CORS_ORIGINS: issues.append("Wildcard CORS not allowed in production")
     return issues
 settings = Settings()

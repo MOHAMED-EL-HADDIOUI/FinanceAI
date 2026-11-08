@@ -1,0 +1,2 @@
+for i in 1 2 3; do curl -s -X POST http://127.0.0.1:8001/api/v1/auth/session -H "Content-Type: application/json" -H "Origin: http://localhost:3001" -d '{"email":"admin@financeai.demo","password":"Admin123!"}' -o /dev/null -w "%{http_code} " -m 10; done; echo
+curl -s -X OPTIONS http://127.0.0.1:8001/api/v1/auth/session -H "Origin: http://localhost:3001" -H "Access-Control-Request-Method: POST" -D - -o /dev/null | grep -iE "access-control|HTTP/"

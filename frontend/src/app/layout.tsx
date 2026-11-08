@@ -1,2 +1,16 @@
 import "./globals.css";
-export default function Root({children}:{children:React.ReactNode}){return <html lang="fr"><body><aside className="sidebar"><h2>FinanceAI</h2><p style={{color:"#94A3B8",fontSize:13}}>Public Finance Knowledge</p><a href="/">Home / Chat</a><a href="/about">About</a><a href="/features">Features</a><a href="/contact">Contact</a><a href="/login">Login</a><a href="/register">Register</a><a href="/admin/review">Review Queue</a><a href="/admin/activity">Activity</a><a href="/profile/activity">My Activity</a><span className="badge badge-demo">DEMO MODE</span></aside><div className="main">{children}</div></body></html>}
+import { Sidebar } from "../components/Sidebar";
+
+export const metadata = { title: "FinanceAI — Public Finance Knowledge", description: "Evidence-grounded multilingual RAG for public finance documentation" };
+
+export default function Root({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="fr">
+      <body>
+        <a className="skip" href="#main">Skip to main content</a>
+        <Sidebar />
+        <div className="main" id="main"><main>{children}</main></div>
+      </body>
+    </html>
+  );
+}

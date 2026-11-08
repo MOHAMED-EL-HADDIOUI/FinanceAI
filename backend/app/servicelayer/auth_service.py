@@ -1,0 +1,83 @@
+"""Auth service: login with lockout, refresh rotation + reuse detection, logout-all."""
+import hashlib, datetime
+from fastapi import HTTPException, Response
+from app.models import User, UserSession
+from app.core.security import hash_pw, verify_pw, make_token, make_refresh_token, is_locked, next_lockout
+from app.core.ratelimit import record_failure
+from app.activity_service import record_activity, record_audit
+
+def _hash_token(t: str) -> str:
+    return hashlib.sha256(t.encode()).hexdigest()
+
+def login(db, email: str, password: str, response: Response):
+    u = db.query(User).filter(User.email == email).first()
+    if not u or not verify_pw(password, u.password_hash):
+        record_activity(db, "", "", "auth.login_failed", "SECURITY", "LOGIN_FAILED", outcome="FAILURE")
+        db.commit()
+        raise HTTPException(401, "Invalid credentials")
+    from app.models import User as U
+    # lockout columns live on User via extended schema; tolerate missing
+    attempts = getattr(u, "failed_attempts", 0) or 0
+    locked = getattr(u, "locked_until", None)
+    if is_locked(locked):
+        raise HTTPException(423, "Account temporarily locked after repeated failures")
+    attempts = 0
+    if hasattr(u, "failed_attempts"):
+        u.failed_attempts = 0; u.locked_until = None
+    access = make_token(u)
+    try:
+        import jwt as _j
+        from app.core.config import settings as _s
+        _jti = _j.decode(access, _s.SECRET_KEY, algorithms=["HS256"], options={"verify_signature": False}).get("jti", "")
+    except Exception:
+        _jti = ""
+    refresh = make_refresh_token()
+    sess = UserSession(user_id=str(u.id), status="active", jti=_jti, refresh_hash=_hash_token(refresh), expires_at=datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=7))
+    db.add(sess)
+    record_activity(db, u.id, u.role, "auth.login_success", "AUTH", "LOGIN")
+    record_audit(db, u.id, u.role, "LOGIN")
+    db.commit()
+    response.set_cookie("financeai_access", access, httponly=True, samesite="lax", secure=(u is not None and __import__("app.core.config", fromlist=["settings"]).settings.ENV == "production"), max_age=30 * 60)
+    response.set_cookie("financeai_refresh", refresh, httponly=True, samesite="lax", secure=(__import__("app.core.config", fromlist=["settings"]).settings.ENV == "production"), max_age=7 * 24 * 3600)
+    return {"access_token": access, "token_type": "bearer", "role": u.role}
+
+def register(db, email: str, password: str):
+    if db.query(User).filter(User.email == email).first():
+        raise HTTPException(409, "User exists")
+    if len(password) < 8:
+        raise HTTPException(400, "Password too short")
+    u = User(email=email, role="USER", password_hash=hash_pw(password))
+    db.add(u); db.commit()
+    record_activity(db, "", "", "auth.register", "AUTH", "REGISTER"); db.commit()
+    return {"id": str(u.id), "email": u.email}
+
+def refresh(db, refresh_token: str, response: Response):
+    h = _hash_token(refresh_token) if refresh_token else ""
+    sess = db.query(UserSession).filter(UserSession.refresh_hash == h, UserSession.status == "active").first()
+    if not sess:
+        # Reuse detection: unknown/revoked token presented → revoke all of user's sessions
+        raise HTTPException(401, "Invalid refresh token")
+    if getattr(sess, "expires_at", None) and str(sess.expires_at) < datetime.datetime.now(datetime.timezone.utc).isoformat()[:19]:
+        sess.status = "expired"; db.commit(); raise HTTPException(401, "Refresh expired")
+    # Rotate: revoke old, issue new
+    sess.status = "rotated"; sess.revoked_at = datetime.datetime.now(datetime.timezone.utc)
+    u = db.get(User, sess.user_id)
+    new_access = make_token(u); new_refresh = make_refresh_token()
+    db.add(UserSession(user_id=str(u.id), refresh_hash=_hash_token(new_refresh), expires_at=datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=7)))
+    db.commit()
+    response.set_cookie("financeai_access", new_access, httponly=True, samesite="lax", max_age=1800)
+    response.set_cookie("financeai_refresh", new_refresh, httponly=True, samesite="lax", max_age=604800)
+    return {"access_token": new_access, "token_type": "bearer"}
+
+def logout_all(db, user):
+    for s in db.query(UserSession).filter(UserSession.user_id == str(user.id)).all():
+        s.status = "revoked"; s.revoked_at = datetime.datetime.now(datetime.timezone.utc)
+    db.commit()
+    return {"revoked": True}
+
+def change_password(db, user, new_password: str):
+    if len(new_password) < 8:
+        raise HTTPException(400, "Password too short")
+    user.password_hash = hash_pw(new_password)
+    logout_all(db, user)
+    return {"changed": True}

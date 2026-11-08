@@ -9,7 +9,9 @@ class User(Base):
     id:Mapped[str]=mapped_column(String,primary_key=True,default=uid)
     email:Mapped[str]=mapped_column(String,unique=True)
     password_hash:Mapped[str]=mapped_column(String)
-    role:Mapped[str]=mapped_column(String,default="USER")  # ADMIN, DOCUMENT_MANAGER, USER
+    role:Mapped[str]=mapped_column(String,default="USER")  # ADMIN, DOCUMENT_MANAGER, REVIEWER, USER
+    failed_attempts:Mapped[int]=mapped_column(Integer,default=0)
+    locked_until:Mapped[datetime.datetime]=mapped_column(DateTime,nullable=True)
     created_at:Mapped[datetime.datetime]=mapped_column(DateTime,default=now)
 class Document(Base):
     __tablename__="documents"
@@ -17,7 +19,6 @@ class Document(Base):
     title:Mapped[str]=mapped_column(String)
     category:Mapped[str]=mapped_column(String,default="Documentation administrative")
     language:Mapped[str]=mapped_column(String,default="fr")
-    status:Mapped[str]=mapped_column(String,default="active")  # active/inactive
     processing_status:Mapped[str]=mapped_column(String,default="pending")
     checksum:Mapped[str]=mapped_column(String,default="")
     source_url:Mapped[str]=mapped_column(String,default="")
@@ -28,6 +29,8 @@ class Document(Base):
     version:Mapped[str]=mapped_column(String,default="1")
     effective_start:Mapped[str]=mapped_column(String,default="")
     effective_end:Mapped[str]=mapped_column(String,default="")
+    effective_start_ts:Mapped[object]=mapped_column(DateTime(timezone=True),nullable=True)
+    effective_end_ts:Mapped[object]=mapped_column(DateTime(timezone=True),nullable=True)
     validated_by:Mapped[str]=mapped_column(String,default="")
     validated_at:Mapped[str]=mapped_column(String,default="")
     supersedes_id:Mapped[str]=mapped_column(String,default="")
@@ -133,11 +136,25 @@ class AuditEvent(Base):
 class UserSession(Base):
     __tablename__="user_sessions"
     id:Mapped[str]=mapped_column(String,primary_key=True,default=uid)
-    user_id:Mapped[str]=mapped_column(String,default="")
+    user_id:Mapped[str]=mapped_column(String,default="",index=True)
     status:Mapped[str]=mapped_column(String,default="active")
+    jti:Mapped[str]=mapped_column(String,default="",index=True)
+    refresh_hash:Mapped[str]=mapped_column(String,default="")
+    expires_at:Mapped[datetime.datetime]=mapped_column(DateTime,nullable=True)
     started_at:Mapped[datetime.datetime]=mapped_column(DateTime,default=now)
     ended_at:Mapped[datetime.datetime]=mapped_column(DateTime,nullable=True)
     revoked_at:Mapped[datetime.datetime]=mapped_column(DateTime,nullable=True)
+class IngestionJob(Base):
+    __tablename__="ingestion_jobs"
+    id:Mapped[str]=mapped_column(String,primary_key=True,default=uid)
+    document_id:Mapped[str]=mapped_column(String,default="",index=True)
+    status:Mapped[str]=mapped_column(String,default="pending")
+    progress:Mapped[int]=mapped_column(Integer,default=0)
+    failure_reason:Mapped[str]=mapped_column(Text,default="")
+    retry_count:Mapped[int]=mapped_column(Integer,default=0)
+    max_retries:Mapped[int]=mapped_column(Integer,default=3)
+    created_at:Mapped[datetime.datetime]=mapped_column(DateTime,default=now)
+    processed_at:Mapped[datetime.datetime]=mapped_column(DateTime,nullable=True)
 class OutboxEvent(Base):
     __tablename__="event_outbox"
     id:Mapped[str]=mapped_column(String,primary_key=True,default=uid)

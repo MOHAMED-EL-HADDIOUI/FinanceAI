@@ -7,5 +7,14 @@ a{color:var(--navy2)} button{cursor:pointer;border:0;border-radius:10px;padding:
 input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:15px} input:focus,select:focus{outline:2px solid var(--teal);outline-offset:1px}
 .sidebar{width:260px;background:var(--navy);color:#fff;min-height:100vh;padding:20px;position:fixed} .sidebar a{color:#CBD5E1;display:block;padding:10px 12px;border-radius:8px;text-decoration:none} .sidebar a:hover{background:rgba(255,255,255,.1);color:#fff}
 .main{margin-left:260px;padding:28px;max-width:1000px}
-@media(max-width:768px){.sidebar{position:static;width:100%;min-height:auto}.main{margin-left:0}}
+.row-spread{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.skeleton div{height:14px;background:var(--line);border-radius:6px;margin:8px 0;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.6}50%{opacity:1}}
+.skip{position:absolute;left:-9999px;top:0;background:#fff;padding:8px 12px;border-radius:8px}
+.skip:focus{left:8px;top:8px;z-index:50}
+.data{width:100%;border-collapse:collapse;background:#fff}
+.data th,.data td{border:1px solid var(--line);padding:8px 10px;text-align:start;font-size:14px}
+.data th{background:var(--navy);color:#fff}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+@media(max-width:768px){.sidebar{position:static;width:100%;min-height:auto;display:none}.sidebar.open{display:block}.main{margin-left:0}.hamburger{display:block!important}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

@@ -1,5 +1,12 @@
 .env
 *.db
+*.sqlite3
 __pycache__/
 .pytest_cache/
 node_modules/
+.next/
+*.pyc
+coverage/
+htmlcov/
+.DS_Store
+logs/
