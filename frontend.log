@@ -1,0 +1,7 @@
+npm notice run financeai-frontend@1.0.0 npx
+npm notice run next start -p 3001
+  ▲ Next.js 14.2.5
+  - Local:        http://localhost:3001
+
+ ✓ Starting...
+ ✓ Ready in 485ms

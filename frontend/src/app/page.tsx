@@ -112,6 +112,30 @@ export default function Home() {
           <ol>{out.citations?.map((c: any, i: number) => <li key={i} style={{ marginBottom: 12 }}><a href={API + "/api/v1/documents/" + c.document_id + "/pages/" + c.page_number}>[{i + 1}] {c.document_title} — p.{c.page_number}</a><blockquote style={{ background: "var(--bg)", padding: 10, borderRadius: 8 }}>{c.quoted_evidence}</blockquote></li>)}</ol>
         </section>
       )}
+      <ProjectInfo locale={locale} />
     </div>
   );
+}
+
+function ProjectInfo({ locale }: { locale: Locale }) {
+  const L = {
+    fr: { title: "À propos du projet", p: "FinanceAI est un projet de démonstration indépendant — une plateforme RAG multilingue, fondée sur des preuves, pour la documentation des finances publiques (FR · عربي · EN · ES).", stats: [["Hybrid RAG", "dense + FTS fusionnés (RRF)"], ["94,6 %", "évaluation synthétique (56 cas)"], ["21/21", "vérifications de staging"], ["4 langues", "FR · AR (RTL) · EN · ES"]], how: [["1. Ingestion", "PDF/TXT découpés et indexés"], ["2. Retrieval hybride", "vecteurs + plein-texte"], ["3. Réponse", "citée ou abstention"]], cta: "Explorer les fonctionnalités" },
+    en: { title: "About the project", p: "FinanceAI is an independent demonstration project — a multilingual, evidence-grounded RAG platform for public-finance documentation (FR · عربي · EN · ES).", stats: [["Hybrid RAG", "dense + FTS fused (RRF)"], ["94.6%", "synthetic evaluation (56 cases)"], ["21/21", "staging verifications"], ["4 languages", "FR · AR (RTL) · EN · ES"]], how: [["1. Ingestion", "PDF/TXT parsed & indexed"], ["2. Hybrid retrieval", "vectors + full-text"], ["3. Answer", "cited or abstention"]], cta: "Explore features" },
+    ar: { title: "عن المشروع", p: "FinanceAI مشروع عرض توضيحي مستقل — منصة ذكاء اصطناعي متعددة اللغات وموثقة بالأدلة لوثائق المالية العامة.", stats: [["Hybrid RAG", "دمج المتجهات والنص الكامل"], ["94.6%", "تقييم اصطناعي (56 حالة)"], ["21/21", "تحققات الإطلاق"], ["4 لغات", "فرنسية · عربية · إنجليزية · إسبانية"]], how: [["١. الاستيعاب", "تفكيك الملفات وفهرستها"], ["٢. الاسترجاع الهجين", "متجهات + نص كامل"], ["٣. الإجابة", "موثقة أو امتناع"]], cta: "استكشف المزايا" },
+    es: { title: "Sobre el proyecto", p: "FinanceAI es un proyecto de demostración independiente — una plataforma RAG multilingüe y fundamentada en evidencia para documentación de finanzas públicas.", stats: [["RAG híbrido", "denso + FTS fusionados (RRF)"], ["94,6 %", "evaluación sintética (56 casos)"], ["21/21", "verificaciones de staging"], ["4 idiomas", "FR · AR (RTL) · EN · ES"]], how: [["1. Ingesta", "PDF/TXT analizados e indexados"], ["2. Recuperación híbrida", "vectores + texto completo"], ["3. Respuesta", "citada o abstención"]], cta: "Explorar funciones" },
+  } as Record<Locale, any>;
+  const d = L[locale] ?? L.en;
+  return (<div style={{ marginTop: 36 }}>
+    <section className="card">
+      <h2 style={{ marginTop: 0 }}>{d.title}</h2>
+      <p style={{ color: "var(--muted)" }}>{d.p}</p>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10, marginTop: 12 }}>
+        {d.stats.map(([v, k]: string[]) => <div key={k} style={{ background: "var(--bg)", borderRadius: 10, padding: 12 }}><strong>{v}</strong><div style={{ fontSize: 13, color: "var(--muted)" }}>{k}</div></div>)}
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 10, marginTop: 16 }}>
+        {d.how.map(([a, b]: string[]) => <div key={a} className="card"><strong>{a}</strong><p style={{ color: "var(--muted)", margin: "6px 0 0" }}>{b}</p></div>)}
+      </div>
+      <div style={{ marginTop: 16 }}><a className="btn-primary" href="/features">{d.cta}</a></div>
+    </section>
+  </div>);
 }
