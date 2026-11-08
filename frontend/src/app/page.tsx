@@ -3,6 +3,7 @@ import { useState } from "react";
 import { API, IS_DEMO_BUILD } from "../lib/config";
 import { t, dirFor, type Locale } from "../i18n/dict";
 import { useLocale } from "../hooks/useLang";
+import { LOGO_SRC, LOGO_ALT } from "../lib/logo";
 
 const EXAMPLES: Record<Locale, string[]> = {
   fr: ["Quelles sont les étapes de la dépense publique ?", "ما هي مهام الخزينة العامة للمملكة؟", "What are the stages of public expenditure?", "¿Cuáles son las etapas del gasto público?"],
@@ -55,7 +56,10 @@ export default function Home() {
     <div dir={dirFor(locale)}>
       <header>
         <div className="row-spread">
-          <h1 style={{ margin: 0 }}>{t(locale, "chatTitle")}</h1>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+            <img src={LOGO_SRC} alt={LOGO_ALT} width={36} height={36} style={{ borderRadius: 8 }} />
+            <h1 style={{ margin: 0 }}>{t(locale, "chatTitle")}</h1>
+          </span>
           <label>{t(locale, "language")}{" "}<select aria-label={t(locale, "language")} value={locale} onChange={e => change(e.target.value as Locale)}>
             <option value="fr">Français</option><option value="ar">العربية</option><option value="en">English</option><option value="es">Español</option>
           </select></label>
