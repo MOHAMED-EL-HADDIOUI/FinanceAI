@@ -1,8 +1,32 @@
-:80 {
-    handle /api/* {
-        reverse_proxy backend:8000
+# Production Caddy Reverse Proxy
+# Supports automatic HTTPS, internal local CA TLS (tls internal), or upstream TLS termination (X-Forwarded-Proto)
+
+:80, :443 {
+    tls internal
+
+    # Security Headers for Frontend and API Responses
+    header {
+        X-Frame-Options "DENY"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+        Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none';"
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
     }
+
+    # API Routing
+    handle /api/* {
+        reverse_proxy backend:8000 {
+            header_up X-Forwarded-Proto {scheme}
+            header_up X-Real-IP {remote_host}
+        }
+    }
+
+    # Frontend Routing
     handle {
-        reverse_proxy frontend:3000
+        reverse_proxy frontend:3000 {
+            header_up X-Forwarded-Proto {scheme}
+            header_up X-Real-IP {remote_host}
+        }
     }
 }

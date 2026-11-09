@@ -68,6 +68,10 @@ def validate_production():
         if settings.LLM_PROVIDER=="none": issues.append("Disabled LLM provider not allowed in production")
         if not settings.NVIDIA_API_KEY and settings.EMBEDDING_PROVIDER=="nvidia": issues.append("NVIDIA_API_KEY required in production")
         if settings.SEED_DEMO: issues.append("SEED_DEMO must be false in production")
-        if any(o.strip()=="*" for o in settings.CORS_ORIGINS.split(",")): issues.append("Wildcard CORS not allowed in production")
+        for o in (s.strip() for s in settings.CORS_ORIGINS.split(",") if s.strip()):
+            if o == "*":
+                issues.append("Wildcard CORS not allowed in production")
+            elif o.startswith("http://"):
+                issues.append(f"Insecure HTTP origin '{o}' not allowed in production (HTTPS required)")
     return issues
 settings = Settings()

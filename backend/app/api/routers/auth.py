@@ -1,11 +1,9 @@
-import secrets
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.activity_service import record_activity
-from app.core.config import settings
 from app.core.database import get_db
 from app.core.dependencies import current_user
 from app.servicelayer.auth_service import change_password as svc_change_pw

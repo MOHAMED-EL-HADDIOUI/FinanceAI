@@ -1,15 +1,13 @@
 fastapi==0.141.1
 uvicorn[standard]==0.34.0
 sqlalchemy==2.0.36
-psycopg[standard]==3.2.1
+psycopg[binary]==3.2.1
 pydantic==2.9.2
 pydantic-settings==2.6.1
-pypdf>=6.21.4
-python-multipart>=0.0.31
-PyJWT>=2.15.1
+pypdf==6.21.4
+python-multipart==0.0.32
+PyJWT==2.15.1
 httpx==0.28.1
-pytest>=9.0.3
+pytest==9.1.1
 redis==5.0.5
 python-docx==1.1.2
-# Optional real embeddings / reranking (lazy import, not needed for test suite):
-# sentence-transformers==3.0.0

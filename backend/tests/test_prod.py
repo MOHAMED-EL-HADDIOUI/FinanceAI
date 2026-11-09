@@ -9,8 +9,18 @@ SECRET_PATTERNS = [
 ]
 
 def test_config_validation():
-    from app.core.config import validate_production
-    assert isinstance(validate_production(), list)
+    from app.core.config import settings, validate_production
+    orig_env = settings.ENV
+    orig_cors = settings.CORS_ORIGINS
+    try:
+        settings.ENV = "production"
+        settings.CORS_ORIGINS = "http://insecure.site,https://secure.site,*"
+        issues = validate_production()
+        assert any("Insecure HTTP origin" in i for i in issues)
+        assert any("Wildcard CORS" in i for i in issues)
+    finally:
+        settings.ENV = orig_env
+        settings.CORS_ORIGINS = orig_cors
 
 def test_no_secrets_in_repo():
     root = pathlib.Path(__file__).resolve().parents[2]

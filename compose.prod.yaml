@@ -22,7 +22,7 @@ services:
       ENV: production
       DATABASE_URL: "postgresql://${POSTGRES_USER:?required}:${POSTGRES_PASSWORD:?required}@db:5432/${POSTGRES_DB:-financeai}"
       SECRET_KEY: "${SECRET_KEY:?required}"
-      CORS_ORIGINS: "${CORS_ORIGINS:-http://localhost,http://127.0.0.1}"
+      CORS_ORIGINS: "${CORS_ORIGINS:-https://localhost,https://127.0.0.1}"
       REDIS_URL: "redis://redis:6379"
       EMBEDDING_PROVIDER: "${EMBEDDING_PROVIDER:-nvidia}"
       LLM_PROVIDER: "${LLM_PROVIDER:-nvidia}"
@@ -52,6 +52,7 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:80:80"
+      - "127.0.0.1:443:443"
     volumes:
       - ./infrastructure/proxy/Caddyfile:/etc/caddy/Caddyfile:ro
     depends_on:
