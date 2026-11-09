@@ -35,7 +35,12 @@ def assign_reviewer(doc_id: str, body: AssignReq, db: Session = Depends(get_db),
 def verify_source(doc_id: str, body: VerifyReq, db: Session = Depends(get_db), u=Depends(require_perm("documents:verify_source"))):
     if body.status not in ("VERIFIED", "REJECTED", "PENDING"):
         raise HTTPException(400, "Invalid status")
-    v = SourceVerification(document_id=doc_id, source_url=body.source_url, verification_status=body.status,
+    from app.core.security import validate_safe_url
+    try:
+        safe_url = validate_safe_url(body.source_url) if body.source_url else ""
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
+    v = SourceVerification(document_id=doc_id, source_url=safe_url, verification_status=body.status,
                             verification_notes=body.notes, verified_by=u.email, source_classification=body.classification)
     db.add(v); record_audit(db, u.id, u.role, "VERIFY_SOURCE", "document", doc_id); db.commit()
     return {"id": v.id, "status": v.verification_status}
@@ -76,5 +81,7 @@ def versions(doc_id: str, db: Session = Depends(get_db), u=Depends(current_user)
     d = db.get(Document, doc_id)
     if not d:
         raise HTTPException(404)
+    if d.lifecycle_status != "in_force" and u.role not in ("ADMIN", "DOCUMENT_MANAGER", "REVIEWER"):
+        raise HTTPException(403, "Access denied to unreleased document versions")
     return [{"id": str(d.id), "version": d.version, "lifecycle_status": d.lifecycle_status, "effective_start": d.effective_start, "effective_end": d.effective_end}]
 

@@ -48,9 +48,12 @@ def login(db, email: str, password: str, response: Response):
     record_activity(db, u.id, u.role, "auth.login_success", "AUTH", "LOGIN")
     record_audit(db, u.id, u.role, "LOGIN")
     db.commit()
-    response.set_cookie("financeai_access", access, httponly=True, samesite="lax", secure=(u is not None and __import__("app.core.config", fromlist=["settings"]).settings.ENV == "production"), max_age=30 * 60)
-    response.set_cookie("financeai_refresh", refresh, httponly=True, samesite="lax", secure=(__import__("app.core.config", fromlist=["settings"]).settings.ENV == "production"), max_age=7 * 24 * 3600)
-    return {"access_token": access, "token_type": "bearer", "role": u.role}
+    is_prod = __import__("app.core.config", fromlist=["settings"]).settings.ENV == "production"
+    csrf_token = make_refresh_token()
+    response.set_cookie("financeai_access", access, httponly=True, samesite="lax", secure=is_prod, max_age=30 * 60, path="/")
+    response.set_cookie("financeai_refresh", refresh, httponly=True, samesite="lax", secure=is_prod, max_age=7 * 24 * 3600, path="/")
+    response.set_cookie("financeai_csrf", csrf_token, httponly=False, samesite="lax", secure=is_prod, max_age=8 * 24 * 3600, path="/")
+    return {"access_token": access, "token_type": "bearer", "role": u.role, "csrf_token": csrf_token}
 
 def register(db, email: str, password: str):
     if db.query(User).filter(User.email == email).first():
@@ -68,17 +71,29 @@ def refresh(db, refresh_token: str, response: Response):
     if not sess:
         # Reuse detection: unknown/revoked token presented → revoke all of user's sessions
         raise HTTPException(401, "Invalid refresh token")
-    if getattr(sess, "expires_at", None) and str(sess.expires_at) < datetime.datetime.now(datetime.UTC).isoformat()[:19]:
-        sess.status = "expired"; db.commit(); raise HTTPException(401, "Refresh expired")
+    now_utc = datetime.datetime.now(datetime.UTC)
+    if sess.expires_at:
+        exp = sess.expires_at if sess.expires_at.tzinfo else sess.expires_at.replace(tzinfo=datetime.UTC)
+        if exp < now_utc:
+            sess.status = "expired"; db.commit(); raise HTTPException(401, "Refresh expired")
     # Rotate: revoke old, issue new
-    sess.status = "rotated"; sess.revoked_at = datetime.datetime.now(datetime.UTC)
+    sess.status = "rotated"; sess.revoked_at = now_utc
     u = db.get(User, sess.user_id)
     new_access = make_token(u); new_refresh = make_refresh_token()
-    db.add(UserSession(user_id=str(u.id), refresh_hash=_hash_token(new_refresh), expires_at=datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=7)))
+    import jwt as _j
+    from app.core.config import settings as _s
+    try:
+        _jti = _j.decode(new_access, _s.SECRET_KEY, algorithms=["HS256"], options={"verify_signature": False}).get("jti", "")
+    except Exception:
+        _jti = ""
+    is_prod = _s.ENV == "production"
+    db.add(UserSession(user_id=str(u.id), status="active", jti=_jti, refresh_hash=_hash_token(new_refresh), expires_at=now_utc + datetime.timedelta(days=7)))
     db.commit()
-    response.set_cookie("financeai_access", new_access, httponly=True, samesite="lax", max_age=1800)
-    response.set_cookie("financeai_refresh", new_refresh, httponly=True, samesite="lax", max_age=604800)
-    return {"access_token": new_access, "token_type": "bearer"}
+    new_csrf = make_refresh_token()
+    response.set_cookie("financeai_access", new_access, httponly=True, samesite="lax", secure=is_prod, max_age=1800, path="/")
+    response.set_cookie("financeai_refresh", new_refresh, httponly=True, samesite="lax", secure=is_prod, max_age=604800, path="/")
+    response.set_cookie("financeai_csrf", new_csrf, httponly=False, samesite="lax", secure=is_prod, max_age=8 * 24 * 3600, path="/")
+    return {"access_token": new_access, "token_type": "bearer", "csrf_token": new_csrf}
 
 def logout_all(db, user):
     for s in db.query(UserSession).filter(UserSession.user_id == str(user.id)).all():

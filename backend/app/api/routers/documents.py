@@ -57,6 +57,8 @@ def page(doc_id: str, page: int, db: Session = Depends(get_db), u=Depends(curren
     doc = db.get(Document, doc_id)
     if not doc:
         raise HTTPException(404, "Document not found")
+    if doc.lifecycle_status != "in_force" and u.role not in ("ADMIN", "DOCUMENT_MANAGER", "REVIEWER"):
+        raise HTTPException(403, "Access denied to unreleased document")
     chunks = [c for c in doc.chunks if c.page_number == page] or doc.chunks[:1]
     record_activity(db, u.id, u.role, "document.opened", "DOCUMENT", "OPEN", "document", doc.id, meta={"page": page}); db.commit()
     return {"document_id": str(doc.id), "title": doc.title, "page": page, "content": "\n".join(c.content for c in chunks), "is_demo": doc.is_demo}

@@ -6,7 +6,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.core.config import settings, validate_production
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.dependencies import current_user, require_role
 from app.embeddings import embedding_info, get_embedding_provider
@@ -21,7 +21,7 @@ class EvalRunReq(BaseModel): questions: list
 class PageViewReq(BaseModel): route: str = ""
 
 @router.get("/metrics")
-def metrics_prometheus(db: Session = Depends(get_db)):
+def metrics_prometheus(db: Session = Depends(get_db), u=Depends(require_role("ADMIN"))):
     from app.monitoring.prometheus import exposition
     return PlainTextResponse(exposition(db), media_type="text/plain")
 
@@ -33,19 +33,19 @@ def health():
 def ready(db: Session = Depends(get_db)):
     try: db.execute(text("SELECT 1")); dbok = True
     except Exception: dbok = False
-    return {"status": "ready" if dbok else "degraded", "db": dbok, "documents": db.query(Document).count(), "prod_issues": validate_production()}
+    return {"status": "ready" if dbok else "degraded", "db": dbok, "documents": db.query(Document).count()}
 
 @router.get("/api/v1/retrieval/search")
 def search(q: str, db: Session = Depends(get_db), u=Depends(current_user), mode: str | None = None, category: str | None = None, language: str | None = None, rerank: bool = False):
     return hybrid_retrieve(db, q, mode=mode, category=category, language=language, rerank=rerank)
 
 @router.get("/api/v1/system/diagnostics/nvidia")
-def diagnostics_nvidia(u=Depends(current_user)):
+def diagnostics_nvidia(u=Depends(require_role("ADMIN"))):
     from app.diagnostics import run_diagnostics
     return run_diagnostics().get("nvidia", {})
 
 @router.get("/api/v1/system/diagnostics")
-def diagnostics(u=Depends(current_user)):
+def diagnostics(u=Depends(require_role("ADMIN"))):
     from app.diagnostics import run_diagnostics
     return run_diagnostics()
 

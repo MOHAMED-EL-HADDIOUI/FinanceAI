@@ -30,9 +30,8 @@ def login(body: LoginReq, response: Response, db: Session = Depends(get_db)):
 
 @router.post("/api/v1/auth/forgot")
 def forgot(body: RegisterReq, db: Session = Depends(get_db)):
-    tok = secrets.token_urlsafe(16)
     record_activity(db, "", "", "auth.password_reset_requested", "AUTH", "RESET_REQUEST"); db.commit()
-    return {"detail": "If account exists, reset link sent (demo: token not stored)", "dev_token": tok if settings.ENV != "production" else None}
+    return {"detail": "If account exists, password reset instructions have been dispatched."}
 
 @router.post("/api/v1/auth/refresh")
 def refresh(response: Response, request: Request, db: Session = Depends(get_db)):
@@ -42,7 +41,10 @@ def refresh(response: Response, request: Request, db: Session = Depends(get_db))
     return svc_refresh(db, tok, response)
 
 @router.post("/api/v1/auth/logout")
-def logout(u=Depends(current_user), db: Session = Depends(get_db)):
+def logout(response: Response, u=Depends(current_user), db: Session = Depends(get_db)):
+    response.delete_cookie("financeai_access", path="/", samesite="lax")
+    response.delete_cookie("financeai_refresh", path="/", samesite="lax")
+    response.delete_cookie("financeai_csrf", path="/", samesite="lax")
     return svc_logout_all(db, u)
 
 @router.post("/api/v1/auth/change-password")

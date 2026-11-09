@@ -28,6 +28,8 @@ DEMO = [
 ]
 
 def seed(db):
+    if settings.ENV == "production":
+        return
     if db.query(User).count() == 0:
         for email, role, pw in [("admin@financeai.demo", "ADMIN", "Admin123!"), ("manager@financeai.demo", "DOCUMENT_MANAGER", "Manager123!"), ("reviewer@financeai.demo", "REVIEWER", "Reviewer123!"), ("user@financeai.demo", "USER", "User123!")]:
             db.add(User(email=email, role=role, password_hash=hash_pw(pw)))
@@ -50,7 +52,7 @@ async def lifespan(app: FastAPI):
     if settings.ENV == "production" and issues:
         raise RuntimeError(f"Production config invalid: {issues}")
     init_db()
-    if settings.SEED_DEMO:
+    if settings.SEED_DEMO and settings.ENV != "production":
         with SessionLocal() as db:
             seed(db)
     yield

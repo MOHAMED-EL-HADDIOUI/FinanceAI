@@ -19,7 +19,7 @@ class HashEmbeddingProvider:
         if text is None: raise ValueError("text is None")
         vec=[0.0]*self.dimension
         for t in re.findall(r'\w+', (text or "").lower()):
-            h=int(hashlib.md5(t.encode()).hexdigest()[:8],16)  # noqa: S324 - test-only deterministic token hashing, not security/password use
+            h=int(hashlib.md5(t.encode(), usedforsecurity=False).hexdigest()[:8],16)  # noqa: S324 - test-only deterministic token hashing
             vec[h%self.dimension]+=1.0; vec[(h//self.dimension)%self.dimension]+=0.5
         return _normalize(vec)
     def get_model_name(self): return self.model_name

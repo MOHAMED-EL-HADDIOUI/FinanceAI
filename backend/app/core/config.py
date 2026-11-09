@@ -62,12 +62,12 @@ class Settings(BaseSettings):
 def validate_production():
     issues=[]
     if settings.ENV=="production":
-        if len(settings.SECRET_KEY)<32 or settings.SECRET_KEY=="dev-only-change-me": issues.append("SECRET_KEY must be >=32 chars in production")
+        if len(settings.SECRET_KEY.encode("utf-8"))<32 or settings.SECRET_KEY=="dev-only-change-me": issues.append("SECRET_KEY must be >=32 bytes in production")
         if settings.DATABASE_URL.startswith("sqlite"): issues.append("SQLite not allowed in production")
         if settings.EMBEDDING_PROVIDER=="hash": issues.append("Hash embeddings not allowed in production")
         if settings.LLM_PROVIDER=="none": issues.append("Disabled LLM provider not allowed in production")
         if not settings.NVIDIA_API_KEY and settings.EMBEDDING_PROVIDER=="nvidia": issues.append("NVIDIA_API_KEY required in production")
         if settings.SEED_DEMO: issues.append("SEED_DEMO must be false in production")
-        if "," in settings.CORS_ORIGINS and "*" in settings.CORS_ORIGINS: issues.append("Wildcard CORS not allowed in production")
+        if any(o.strip()=="*" for o in settings.CORS_ORIGINS.split(",")): issues.append("Wildcard CORS not allowed in production")
     return issues
 settings = Settings()

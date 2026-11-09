@@ -2,14 +2,53 @@
 import datetime
 import hashlib
 import hmac
+import ipaddress
 import secrets
+import socket
 import uuid
+from urllib.parse import urlparse
 
 import jwt
 
 from app.core.config import settings
 
 ALLOWED_ALGS = ["HS256"]
+
+BLOCKED_IP_NETWORKS = [
+    ipaddress.ip_network("127.0.0.0/8"),
+    ipaddress.ip_network("10.0.0.0/8"),
+    ipaddress.ip_network("172.16.0.0/12"),
+    ipaddress.ip_network("192.168.0.0/16"),
+    ipaddress.ip_network("169.254.0.0/16"),
+    ipaddress.ip_network("::1/128"),
+    ipaddress.ip_network("fc00::/7"),
+]
+
+def validate_safe_url(url: str) -> str:
+    if not url or not url.strip():
+        return ""
+    parsed = urlparse(url.strip())
+    if parsed.scheme not in ("http", "https"):
+        raise ValueError("Invalid URL scheme: only HTTP and HTTPS allowed")
+    hostname = parsed.hostname
+    if not hostname:
+        raise ValueError("Invalid URL host")
+    try:
+        ip = ipaddress.ip_address(socket.gethostbyname(hostname))
+        for net in BLOCKED_IP_NETWORKS:
+            if ip in net:
+                raise ValueError("URL resolves to restricted private or metadata address")
+    except (socket.gaierror, socket.herror):
+        try:
+            ip = ipaddress.ip_address(hostname)
+            for net in BLOCKED_IP_NETWORKS:
+                if ip in net:
+                    raise ValueError("URL points to restricted private or metadata address")
+        except ValueError as e:
+            if "restricted private" in str(e):
+                raise
+    return url.strip()
+
 
 def hash_pw(p: str) -> str:
     salt = secrets.token_bytes(16)
