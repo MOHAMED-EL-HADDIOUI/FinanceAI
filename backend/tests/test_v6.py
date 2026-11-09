@@ -1,5 +1,6 @@
 import os,sys
 sys.path.insert(0,os.path.join(os.path.dirname(__file__),".."))
+os.environ.setdefault("DATABASE_URL", "sqlite:///./test_financeai.db")
 os.environ["EMBEDDING_PROVIDER"]="hash"; os.environ["LLM_PROVIDER"]="none"
 from fastapi.testclient import TestClient
 from app.main import app

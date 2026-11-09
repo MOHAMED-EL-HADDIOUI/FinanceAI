@@ -13,4 +13,9 @@ def test_retention_execute():
     from app.main import SessionLocal
     with SessionLocal() as db: assert "deleted" in retention_execute(db,days=10000)
 def test_backup_script():
-    import subprocess; r=subprocess.run([sys.executable,"scripts/backup_database.py"],cwd="..",capture_output=True,text=True); assert r.returncode==0
+    import pathlib
+    import subprocess
+    repo_root = pathlib.Path(__file__).resolve().parents[2]
+    script = repo_root / "scripts" / "backup_database.py"
+    r = subprocess.run([sys.executable, str(script)], cwd=str(repo_root), capture_output=True, text=True)
+    assert r.returncode == 0
