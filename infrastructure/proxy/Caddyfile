@@ -1,8 +1,13 @@
 # Production Caddy Reverse Proxy
-# Supports automatic HTTPS, internal local CA TLS (tls internal), or upstream TLS termination (X-Forwarded-Proto)
+# Automatic HTTPS via public domain ({$DOMAIN}) with Let's Encrypt / ZeroSSL.
+# Note: "tls internal" is local-only (self-signed CA for local dev and testing).
 
-:80, :443 {
-    tls internal
+{$DOMAIN:localhost} {
+    # Local-only fallback: use internal CA when DOMAIN is localhost or 127.0.0.1
+    @local host localhost 127.0.0.1
+    handle @local {
+        tls internal
+    }
 
     # Security Headers for Frontend and API Responses
     header {

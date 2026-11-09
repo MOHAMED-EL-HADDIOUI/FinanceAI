@@ -6,8 +6,14 @@ Operational Order:
     2. Run `python scripts/purge_demo_users.py --yes` to safely deactivate default demo accounts.
 
 Usage:
+    # Interactive password prompt:
     python scripts/create_admin.py --email admin@myorg.com
+
+    # Environment variable:
     ADMIN_PASSWORD=SuperSecretPass123! python scripts/create_admin.py --email admin@myorg.com
+
+    # Reset existing user credentials:
+    ADMIN_PASSWORD=NewSecretPass123! python scripts/create_admin.py --email admin@myorg.com --reset-password
 """
 import argparse
 import getpass
@@ -25,7 +31,7 @@ from app.core.security import hash_pw
 
 MIN_PASSWORD_LENGTH = 12
 
-def create_or_update_admin(db_url: str, email: str, password: str) -> bool:
+def create_or_update_admin(db_url: str, email: str, password: str, reset_password: bool = False) -> bool:
     if not email or "@" not in email:
         raise ValueError("A valid email address is required.")
     if len(password) < MIN_PASSWORD_LENGTH:
@@ -36,12 +42,16 @@ def create_or_update_admin(db_url: str, email: str, password: str) -> bool:
         user = session.query(User).filter(User.email == email.strip().lower()).first()
         hashed = hash_pw(password)
         if user:
+            if not reset_password:
+                raise ValueError(
+                    f"User '{user.email}' already exists. Pass --reset-password to overwrite password and unlock."
+                )
             user.role = "ADMIN"
             user.password_hash = hashed
             user.locked_until = None
             user.failed_attempts = 0
             session.commit()
-            print(f"Updated existing user '{user.email}' to active ADMIN.")
+            print(f"Updated existing user '{user.email}' to active ADMIN with reset credentials.")
         else:
             user = User(
                 email=email.strip().lower(),
@@ -59,6 +69,11 @@ def main():
     parser = argparse.ArgumentParser(description="Bootstrap or update an administrator user.")
     parser.add_argument("--email", required=True, help="Administrator email address")
     parser.add_argument("--database-url", default=None, help="Target database URL (defaults to DATABASE_URL env var)")
+    parser.add_argument(
+        "--reset-password",
+        action="store_true",
+        help="Reset password and unlock account if user already exists",
+    )
     args = parser.parse_args()
 
     db_url = args.database_url or os.getenv("DATABASE_URL")
@@ -83,7 +98,7 @@ def main():
         sys.exit(1)
 
     try:
-        create_or_update_admin(db_url, args.email, password)
+        create_or_update_admin(db_url, args.email, password, reset_password=args.reset_password)
         print("Admin bootstrap completed successfully.")
     except Exception as e:
         print(f"ERROR: Failed to bootstrap admin: {e}", file=sys.stderr)

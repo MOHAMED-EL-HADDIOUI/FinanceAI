@@ -386,7 +386,6 @@ def test_purge_script_aborts_when_zero_admins(tmp_path):
     import sys
     from app.main import SessionLocal
     from app.models import User
-    from app.core.security import hash_pw
 
     # Ensure only demo admin exists in DB
     with SessionLocal() as db:
@@ -408,11 +407,14 @@ def test_purge_script_aborts_when_zero_admins(tmp_path):
     assert "0 active ADMIN users" in res.stderr
 
 def test_create_admin_script():
+    import pytest
     from scripts.create_admin import create_or_update_admin
     from app.main import SessionLocal
-    from app.models import User
+    from app.core.database import engine
+    from app.models import Base, User
     from app.core.security import verify_pw
 
+    Base.metadata.create_all(bind=engine)
     db_url = os.environ.get("DATABASE_URL")
     new_admin_email = "bootstrap_admin@financeai.test"
     pwd = "BootstrapSuperSecurePassword2026!"
@@ -425,12 +427,18 @@ def test_create_admin_script():
         assert u.role == "ADMIN"
         assert verify_pw(pwd, u.password_hash)
 
-    # Second call: updates idempotently
+    # Second call without reset_password fails
     new_pwd = "UpdatedSuperSecurePassword2026!"
-    assert create_or_update_admin(db_url, new_admin_email, new_pwd) is True
+    with pytest.raises(ValueError, match="already exists"):
+        create_or_update_admin(db_url, new_admin_email, new_pwd)
+
+    # Third call with reset_password succeeds
+    assert create_or_update_admin(db_url, new_admin_email, new_pwd, reset_password=True) is True
     with SessionLocal() as db:
         u = db.query(User).filter(User.email == new_admin_email).first()
         assert verify_pw(new_pwd, u.password_hash)
+        assert u.failed_attempts == 0
+        assert u.locked_until is None
 
 
 
