@@ -32,6 +32,9 @@ def current_user(request: Request, cred=Depends(bearer), db=Depends(get_db)):
     u = db.query(User).filter(User.id == payload["sub"]).first()
     if not u:
         raise HTTPException(401, "User not found")
+    from app.core.security import is_locked
+    if is_locked(getattr(u, "locked_until", None)) or (u.password_hash and u.password_hash.startswith("!")):
+        raise HTTPException(401, "Account deactivated or locked")
     # Bind JWT to live session: bearer tokens are validated against UserSession[jti] so logout-all revokes immediately
     from app.models import UserSession
     jti = payload.get("jti")

@@ -273,4 +273,164 @@ def test_ssrf_url_validation():
     with pytest.raises(ValueError, match="scheme"):
         validate_safe_url("ftp://example.com/file.txt")
 
+def test_non_ascii_csrf_token_returns_403_not_500():
+    from app.core.middleware import safe_compare_digest
+    assert safe_compare_digest("tok\u00e9n_\u20ac", "tok\u00e9n_\u20ac") is True
+    assert safe_compare_digest("tok\u00e9n_\u20ac", "other") is False
+    with TestClient(app) as c:
+        # Request with access cookie and non-ASCII raw bytes CSRF token in header
+        c.cookies.set("financeai_access", "dummy_access_token")
+        c.cookies.set("financeai_csrf", "valid_csrf_token")
+        r = c.post(
+            "/api/v1/chat/completions",
+            json={"question": "Test?"},
+            headers=[(b"x-csrf-token", b"non_ascii_t\xc3\xa9st_\xe2\x82\xac_token")]
+        )
+        assert r.status_code == 403, f"Expected 403, got {r.status_code}: {r.text}"
+        assert r.status_code != 500
+
+def test_cited_chunk_ids_outside_ranked_top5_dropped():
+    from app.services import validate_citations
+    chunks = [
+        {"id": f"chunk_{i}", "document_id": "doc_1", "page_number": i, "content": f"Content {i}"}
+        for i in range(1, 8)
+    ]
+    # Pass 7 ranked chunks, cite chunk 1, 5, 6, 7
+    cited_input = ["chunk_1", "chunk_5", "chunk_6", "chunk_7"]
+    valid = validate_citations(cited_input, chunks)
+    valid_ids = [c["id"] for c in valid]
+    assert "chunk_1" in valid_ids
+    assert "chunk_5" in valid_ids
+    assert "chunk_6" not in valid_ids, "chunk_6 is outside ranked[:5] and must be dropped"
+    assert "chunk_7" not in valid_ids, "chunk_7 is outside ranked[:5] and must be dropped"
+    assert len(valid) == 2
+
+def test_deactivated_user_cannot_login_or_use_tokens_or_unlock():
+    import datetime
+    from app.main import SessionLocal
+    from app.models import User, UserSession
+    from app.core.security import hash_pw, make_token, make_refresh_token
+    from app.servicelayer.auth_service import _hash_token
+
+    email = "deact_lifecycle@financeai.test"
+    with SessionLocal() as db:
+        u = User(email=email, role="USER", password_hash=hash_pw("ValidPass123!"))
+        db.add(u); db.commit()
+        access_tok = make_token(u)
+        refresh_tok = make_refresh_token()
+        sess = UserSession(
+            user_id=str(u.id),
+            status="active",
+            refresh_hash=_hash_token(refresh_tok),
+            expires_at=datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=7)
+        )
+        db.add(sess); db.commit()
+
+        # Deactivate user and revoke session
+        u.password_hash = "!REVOKED_DEMO_ACCOUNT!"
+        u.locked_until = datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=3650)
+        sess.status = "revoked"
+        db.commit()
+
+    with TestClient(app) as c:
+        # 1. Login fails with 401
+        r_login = c.post("/api/v1/auth/session", json={"email": email, "password": "ValidPass123!"})
+        assert r_login.status_code == 401
+
+        # 2. Old access token rejected on authenticated route
+        r_me = c.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {access_tok}"})
+        assert r_me.status_code == 401
+
+        # 3. Old refresh token rejected
+        c.cookies.set("financeai_refresh", refresh_tok)
+        c.cookies.set("financeai_csrf", "some_csrf")
+        r_refresh = c.post("/api/v1/auth/refresh", headers={"x-csrf-token": "some_csrf"})
+        assert r_refresh.status_code == 401
+
+        # 4. /auth/forgot does not unlock user
+        r_forgot = c.post("/api/v1/auth/forgot", json={"email": email})
+        assert r_forgot.status_code == 200
+
+        with SessionLocal() as db:
+            refreshed_u = db.query(User).filter(User.email == email).first()
+            assert refreshed_u.locked_until is not None
+            locked_utc = refreshed_u.locked_until.replace(tzinfo=datetime.UTC) if refreshed_u.locked_until.tzinfo is None else refreshed_u.locked_until
+            assert locked_utc > datetime.datetime.now(datetime.UTC)
+            assert refreshed_u.password_hash.startswith("!")
+
+        # Still cannot log in after forgot request
+        r_login_after = c.post("/api/v1/auth/session", json={"email": email, "password": "ValidPass123!"})
+        assert r_login_after.status_code == 401
+
+def test_metrics_rbac():
+    with TestClient(app) as c:
+        # Unauthenticated -> 401
+        r_unauth = c.get("/metrics")
+        assert r_unauth.status_code == 401
+
+        # Authenticated as USER -> 403
+        r_login_user = c.post("/api/v1/auth/session", json={"email": "user@financeai.demo", "password": "User123!"})
+        user_tok = r_login_user.json()["access_token"]
+        r_user = c.get("/metrics", headers={"Authorization": f"Bearer {user_tok}"})
+        assert r_user.status_code == 403
+
+        # Authenticated as ADMIN -> 200 with metrics prefix
+        r_login_admin = c.post("/api/v1/auth/session", json={"email": "admin@financeai.demo", "password": "Admin123!"})
+        admin_tok = r_login_admin.json()["access_token"]
+        r_admin = c.get("/metrics", headers={"Authorization": f"Bearer {admin_tok}"})
+        assert r_admin.status_code == 200
+        assert "financeai_" in r_admin.text
+
+def test_purge_script_aborts_when_zero_admins(tmp_path):
+    import subprocess
+    import sys
+    from app.main import SessionLocal
+    from app.models import User
+    from app.core.security import hash_pw
+
+    # Ensure only demo admin exists in DB
+    with SessionLocal() as db:
+        # Remove any extra non-demo admin
+        db.query(User).filter(User.role == "ADMIN", User.email != "admin@financeai.demo").delete()
+        db.commit()
+
+    db_url = os.environ.get("DATABASE_URL")
+    proj_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    env = dict(os.environ, DATABASE_URL=db_url)
+    res = subprocess.run(
+        [sys.executable, "scripts/purge_demo_users.py", "--yes"],
+        cwd=proj_root,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert res.returncode == 1
+    assert "0 active ADMIN users" in res.stderr
+
+def test_create_admin_script():
+    from scripts.create_admin import create_or_update_admin
+    from app.main import SessionLocal
+    from app.models import User
+    from app.core.security import verify_pw
+
+    db_url = os.environ.get("DATABASE_URL")
+    new_admin_email = "bootstrap_admin@financeai.test"
+    pwd = "BootstrapSuperSecurePassword2026!"
+
+    # First call: creates user
+    assert create_or_update_admin(db_url, new_admin_email, pwd) is True
+    with SessionLocal() as db:
+        u = db.query(User).filter(User.email == new_admin_email).first()
+        assert u is not None
+        assert u.role == "ADMIN"
+        assert verify_pw(pwd, u.password_hash)
+
+    # Second call: updates idempotently
+    new_pwd = "UpdatedSuperSecurePassword2026!"
+    assert create_or_update_admin(db_url, new_admin_email, new_pwd) is True
+    with SessionLocal() as db:
+        u = db.query(User).filter(User.email == new_admin_email).first()
+        assert verify_pw(new_pwd, u.password_hash)
+
+
 

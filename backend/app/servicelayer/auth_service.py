@@ -21,9 +21,10 @@ def _hash_token(t: str) -> str:
 
 def login(db, email: str, password: str, response: Response):
     u = db.query(User).filter(User.email == email).first()
-    # lockout columns live on User via extended schema; tolerate missing
+    if u and (u.password_hash and u.password_hash.startswith("!")):
+        raise HTTPException(401, "Invalid credentials")
     if u and is_locked(getattr(u, "locked_until", None)):
-        raise HTTPException(423, "Account temporarily locked after repeated failures")
+        raise HTTPException(401, "Invalid credentials")
     if not u or not verify_pw(password, u.password_hash):
         if u and hasattr(u, "failed_attempts"):
             u.failed_attempts = (getattr(u, "failed_attempts", 0) or 0) + 1
@@ -79,6 +80,11 @@ def refresh(db, refresh_token: str, response: Response):
     # Rotate: revoke old, issue new
     sess.status = "rotated"; sess.revoked_at = now_utc
     u = db.get(User, sess.user_id)
+    from app.core.security import is_locked
+    if not u or is_locked(getattr(u, "locked_until", None)) or (u.password_hash and u.password_hash.startswith("!")):
+        sess.status = "revoked"
+        db.commit()
+        raise HTTPException(401, "Account deactivated or locked")
     new_access = make_token(u); new_refresh = make_refresh_token()
     import jwt as _j
     from app.core.config import settings as _s

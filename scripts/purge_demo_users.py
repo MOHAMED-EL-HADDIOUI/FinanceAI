@@ -9,7 +9,7 @@ import argparse
 import os
 import sys
 from urllib.parse import urlparse
-from sqlalchemy import create_engine, text
+from sqlalchemy import bindparam, create_engine, text
 
 DEMO_EMAILS = (
     "admin@financeai.demo",
@@ -43,16 +43,14 @@ def main():
     engine = create_engine(url)
     with engine.begin() as conn:
         # Check active remaining admins before deactivation
-        remaining_admins = conn.execute(
-            text(
-                "SELECT count(*) FROM users "
-                "WHERE role = 'ADMIN' "
-                "AND email NOT IN :emails "
-                "AND (locked_until IS NULL OR locked_until < CURRENT_TIMESTAMP) "
-                "AND password_hash NOT LIKE '!%'"
-            ),
-            {"emails": DEMO_EMAILS},
-        ).scalar()
+        stmt_admins = text(
+            "SELECT count(*) FROM users "
+            "WHERE role = 'ADMIN' "
+            "AND email NOT IN :emails "
+            "AND (locked_until IS NULL OR locked_until < CURRENT_TIMESTAMP) "
+            "AND password_hash NOT LIKE '!%'"
+        ).bindparams(bindparam("emails", expanding=True))
+        remaining_admins = conn.execute(stmt_admins, {"emails": list(DEMO_EMAILS)}).scalar()
 
         if (remaining_admins or 0) == 0:
             print(
@@ -63,27 +61,26 @@ def main():
             sys.exit(1)
 
         # 1. Revoke active sessions using bind parameter
-        res_sess = conn.execute(
-            text(
-                "UPDATE user_sessions SET status = 'revoked', revoked_at = CURRENT_TIMESTAMP "
-                "WHERE user_id IN (SELECT id FROM users WHERE email IN :emails) "
-                "AND status = 'active'"
-            ),
-            {"emails": DEMO_EMAILS},
-        )
+        stmt_sess = text(
+            "UPDATE user_sessions SET status = 'revoked', revoked_at = CURRENT_TIMESTAMP "
+            "WHERE user_id IN (SELECT id FROM users WHERE email IN :emails) "
+            "AND status = 'active'"
+        ).bindparams(bindparam("emails", expanding=True))
+        res_sess = conn.execute(stmt_sess, {"emails": list(DEMO_EMAILS)})
 
         # 2. Deactivate demo accounts using bind parameters
+        stmt_users = text(
+            "UPDATE users SET password_hash = :hash, "
+            "locked_until = :lock, failed_attempts = :attempts "
+            "WHERE email IN :emails"
+        ).bindparams(bindparam("emails", expanding=True))
         res_users = conn.execute(
-            text(
-                "UPDATE users SET password_hash = :hash, "
-                "locked_until = :lock, failed_attempts = :attempts "
-                "WHERE email IN :emails"
-            ),
+            stmt_users,
             {
                 "hash": "!REVOKED_DEMO_ACCOUNT!",
                 "lock": "9999-12-31 23:59:59",
                 "attempts": 999,
-                "emails": DEMO_EMAILS,
+                "emails": list(DEMO_EMAILS),
             },
         )
 

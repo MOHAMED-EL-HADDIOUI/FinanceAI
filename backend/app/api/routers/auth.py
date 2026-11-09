@@ -18,6 +18,7 @@ router = APIRouter()
 
 class RegisterReq(BaseModel): email: str; password: str
 class LoginReq(BaseModel): email: str; password: str
+class ForgotReq(BaseModel): email: str
 class ChangePwReq(BaseModel): new_password: str
 
 @router.post("/api/v1/auth/register")
@@ -29,9 +30,9 @@ def login(body: LoginReq, response: Response, db: Session = Depends(get_db)):
     return svc_login(db, body.email, body.password, response)
 
 @router.post("/api/v1/auth/forgot")
-def forgot(body: RegisterReq, db: Session = Depends(get_db)):
+def forgot(body: ForgotReq, db: Session = Depends(get_db)):
     record_activity(db, "", "", "auth.password_reset_requested", "AUTH", "RESET_REQUEST"); db.commit()
-    return {"detail": "If account exists, password reset instructions have been dispatched."}
+    return {"detail": "If the account exists, the password reset request has been received and logged."}
 
 @router.post("/api/v1/auth/refresh")
 def refresh(response: Response, request: Request, db: Session = Depends(get_db)):
