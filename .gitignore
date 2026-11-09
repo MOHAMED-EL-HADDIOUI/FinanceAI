@@ -1,4 +1,6 @@
 .env
+.env.*
+!.env.example
 *.db
 *.sqlite3
 __pycache__/
@@ -11,7 +13,10 @@ htmlcov/
 .DS_Store
 logs/
 backend.log
+backend*.log
+backend*.err
 frontend.log
+frontend*.log
 
 .mypy_cache/
 frontend/tsconfig.tsbuildinfo

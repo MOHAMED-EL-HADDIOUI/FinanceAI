@@ -1,0 +1,5 @@
+# Gitleaks ignore list
+# The following findings in commit 2801340 are Next.js build-time auto-generated preview/encryption keys
+# stored in frontend/.next build manifests, not application credentials or secrets.
+28013400c24521f5415d9545594e35e369086e8d:frontend/.next/prerender-manifest.json:generic-api-key:1
+28013400c24521f5415d9545594e35e369086e8d:frontend/.next/server/server-reference-manifest.json:generic-api-key:1

@@ -11,6 +11,8 @@ jobs:
         options: --health-cmd "pg_isready -U postgres"
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install ruff mypy pytest httpx PyJWT
@@ -18,13 +20,22 @@ jobs:
       - run: ruff check backend/app
       - run: mypy backend/app --ignore-missing-imports
       - run: EMBEDDING_PROVIDER=hash LLM_PROVIDER=none python -m pytest backend/tests -q --ignore=backend/tests/test_pg_integration.py -q
-      - name: Secret scan (tracked tree, Gitleaks)
+      - name: Secret scan (tracked tree, Gitleaks pattern check)
         run: |
           if git ls-files | grep -E "^\.env$"; then echo "FAIL: .env tracked"; exit 1; fi
           git grep -qE "sb_secret_[A-Za-z0-9]{10}|nvapi-[A-Za-z0-9]{20}" -- . ":!backend/tests/test_prod.py" ":!docs/SECRET_ROTATION.md" && echo "FAIL: secret in tracked files" && exit 1 || echo "tracked-tree secret scan clean"
-      - name: Gitleaks (tracked history, informational)
-        continue-on-error: true
+      - name: Gitleaks history scan (blocking)
         uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Python SAST (Bandit)
+        run: |
+          pip install bandit
+          bandit -r backend/app -ll
+      - name: Dependency vulnerability audit (pip-audit)
+        run: |
+          pip install pip-audit
+          pip-audit -r backend/requirements.txt
       - name: Postgres integration (pgvector/FTS)
         env: {TEST_PG_URL: postgresql://postgres:test@localhost:5432/financeai_test}
         run: python -m pytest backend/tests/test_pg_integration.py -q --override-ini="addopts="
@@ -32,9 +43,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with: {node-version: "20"}
-      - run: npm install --prefix frontend
+      - run: npm ci --prefix frontend
+      - name: Frontend dependency vulnerability audit (npm audit)
+        run: npm audit --prefix frontend --omit=dev --audit-level=high
       - run: npm run typecheck --prefix frontend
       - run: npm run test --prefix frontend
       - run: npm run build --prefix frontend
