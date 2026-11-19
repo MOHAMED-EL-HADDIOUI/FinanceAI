@@ -66,3 +66,113 @@ def feedback(body: FeedbackReq, db: Session = Depends(get_db), u=Depends(current
     record_activity(db, u.id, u.role, "feedback.submitted", "FEEDBACK", "SUBMIT_FEEDBACK"); db.add(f); db.commit()
     return {"id": f.id, "category": f.category}
 
+
+# Export endpoints
+from fastapi.responses import Response
+
+@router.post("/api/v1/conversations/{conversation_id}/export/pdf")
+def export_conversation_pdf(conversation_id: str, db: Session = Depends(get_db), u=Depends(current_user)):
+    """Export conversation to PDF format."""
+    from app.exports.pdf_generator import ConversationPDFExporter
+    
+    conv = db.get(Conversation, conversation_id)
+    if not conv or conv.user_id != u.id:
+        raise HTTPException(403, "No access to conversation")
+    
+    messages = db.query(Message).filter(Message.conversation_id == conversation_id).all()
+    
+    # Prepare data
+    conversation_data = {
+        "id": conv.id,
+        "title": conv.title,
+        "created_at": str(conv.created_at),
+    }
+    
+    messages_data = [
+        {
+            "role": m.role,
+            "content": m.content,
+            "confidence": m.confidence,
+            "abstained": m.abstained,
+            "citations": m.citations,
+            "created_at": str(m.created_at),
+        }
+        for m in messages
+    ]
+    
+    user_data = {
+        "email": u.email,
+        "role": u.role,
+    }
+    
+    # Generate PDF
+    try:
+        exporter = ConversationPDFExporter()
+        pdf_bytes = exporter.generate(conversation_data, messages_data, user_data)
+    except ImportError as e:
+        raise HTTPException(500, f"PDF generation not available: {str(e)}")
+    
+    # Record activity
+    record_activity(db, u.id, u.role, "conversation.exported_pdf", "EXPORT", "EXPORT_PDF", "conversation", conversation_id)
+    record_audit(db, u.id, u.role, "EXPORT_CONVERSATION_PDF", "conversation", conversation_id)
+    
+    # Return PDF
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f"attachment; filename=conversation-{conversation_id[:8]}.pdf"
+        }
+    )
+
+
+@router.post("/api/v1/conversations/{conversation_id}/export/excel")
+def export_conversation_excel(conversation_id: str, db: Session = Depends(get_db), u=Depends(current_user)):
+    """Export conversation to Excel format."""
+    from app.exports.excel_generator import ConversationExcelExporter
+    
+    conv = db.get(Conversation, conversation_id)
+    if not conv or conv.user_id != u.id:
+        raise HTTPException(403, "No access to conversation")
+    
+    messages = db.query(Message).filter(Message.conversation_id == conversation_id).all()
+    
+    conversation_data = {
+        "id": conv.id,
+        "title": conv.title,
+        "created_at": str(conv.created_at),
+    }
+    
+    messages_data = [
+        {
+            "role": m.role,
+            "content": m.content,
+            "confidence": m.confidence,
+            "abstained": m.abstained,
+            "created_at": str(m.created_at),
+        }
+        for m in messages
+    ]
+    
+    user_data = {
+        "email": u.email,
+        "role": u.role,
+    }
+    
+    try:
+        exporter = ConversationExcelExporter()
+        excel_bytes = exporter.generate(conversation_data, messages_data, user_data)
+    except ImportError as e:
+        raise HTTPException(500, f"Excel generation not available: {str(e)}")
+    
+    record_activity(db, u.id, u.role, "conversation.exported_excel", "EXPORT", "EXPORT_EXCEL", "conversation", conversation_id)
+    record_audit(db, u.id, u.role, "EXPORT_CONVERSATION_EXCEL", "conversation", conversation_id)
+    
+    return Response(
+        content=excel_bytes,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={
+            "Content-Disposition": f"attachment; filename=conversation-{conversation_id[:8]}.xlsx"
+        }
+    )
+

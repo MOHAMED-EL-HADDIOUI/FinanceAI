@@ -1,0 +1,326 @@
+/* Login Page - Split Screen Layout */
+
+.container {
+  display: flex;
+  min-height: 100vh;
+  background: var(--surface-base);
+}
+
+/* Left Panel - Branding */
+.leftPanel {
+  flex: 1;
+  background: linear-gradient(135deg, var(--primary-600) 0%, var(--primary-700) 100%);
+  padding: var(--space-12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.leftPanel::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+  animation: rotate 30s linear infinite;
+}
+
+@keyframes rotate {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.brandingContent {
+  position: relative;
+  z-index: 1;
+  max-width: 500px;
+  color: white;
+}
+
+.logoWrapper {
+  display: inline-flex;
+  padding: var(--space-4);
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: var(--radius-xl);
+  backdrop-filter: blur(10px);
+  margin-bottom: var(--space-6);
+}
+
+.logo {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-lg);
+}
+
+.brandTitle {
+  font-size: var(--text-5xl);
+  font-weight: 700;
+  font-family: var(--font-display);
+  margin: 0 0 var(--space-4);
+  color: white;
+  letter-spacing: -0.02em;
+}
+
+.brandTagline {
+  font-size: var(--text-lg);
+  line-height: var(--leading-relaxed);
+  margin: 0 0 var(--space-12);
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.features {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.featureItem {
+  display: flex;
+  gap: var(--space-4);
+  align-items: flex-start;
+}
+
+.featureIcon {
+  font-size: var(--text-3xl);
+  width: 56px;
+  height: 56px;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: var(--radius-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  backdrop-filter: blur(10px);
+}
+
+.featureText {
+  flex: 1;
+}
+
+.featureText strong {
+  display: block;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  margin-bottom: var(--space-1);
+  color: white;
+}
+
+.featureText p {
+  font-size: var(--text-sm);
+  margin: 0;
+  color: rgba(255, 255, 255, 0.8);
+  line-height: var(--leading-normal);
+}
+
+/* Right Panel - Form */
+.rightPanel {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-8);
+  background: var(--surface-base);
+}
+
+.formContainer {
+  width: 100%;
+  max-width: 440px;
+}
+
+.formHeader {
+  margin-bottom: var(--space-8);
+  text-align: center;
+}
+
+.formTitle {
+  font-size: var(--text-3xl);
+  font-weight: 700;
+  font-family: var(--font-display);
+  color: var(--text-primary);
+  margin: 0 0 var(--space-2);
+  letter-spacing: -0.01em;
+}
+
+.formSubtitle {
+  font-size: var(--text-base);
+  color: var(--text-secondary);
+  margin: 0;
+  line-height: var(--leading-normal);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.formGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.formOptions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: calc(var(--space-2) * -1);
+}
+
+.rememberMe {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.rememberMe input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  accent-color: var(--primary-500);
+}
+
+.forgotLink {
+  font-size: var(--text-sm);
+  color: var(--primary-600);
+  text-decoration: none;
+  font-weight: 600;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.forgotLink:hover {
+  color: var(--primary-700);
+  text-decoration: underline;
+}
+
+.forgotLink:focus {
+  outline: 2px solid var(--primary-500);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* Messages */
+.successMessage {
+  padding: var(--space-4);
+  background: var(--success-50);
+  color: var(--success-700);
+  border-radius: var(--radius-md);
+  border-left: 4px solid var(--success-500);
+  font-size: var(--text-sm);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  animation: slideIn 0.3s var(--ease-out);
+}
+
+.successMessage::before {
+  content: '✓';
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.errorMessage {
+  padding: var(--space-4);
+  background: var(--danger-50);
+  color: var(--danger-700);
+  border-radius: var(--radius-md);
+  border-left: 4px solid var(--danger-500);
+  font-size: var(--text-sm);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  animation: slideIn 0.3s var(--ease-out);
+}
+
+.errorMessage::before {
+  content: '⚠️';
+  font-size: var(--text-lg);
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Form Footer */
+.formFooter {
+  margin-top: var(--space-6);
+  text-align: center;
+}
+
+.signupPrompt {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.signupLink {
+  color: var(--primary-600);
+  text-decoration: none;
+  font-weight: 600;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.signupLink:hover {
+  color: var(--primary-700);
+  text-decoration: underline;
+}
+
+.signupLink:focus {
+  outline: 2px solid var(--primary-500);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .leftPanel {
+    display: none;
+  }
+
+  .rightPanel {
+    flex: none;
+    width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .rightPanel {
+    padding: var(--space-4);
+  }
+
+  .formHeader {
+    margin-bottom: var(--space-6);
+  }
+
+  .formTitle {
+    font-size: var(--text-2xl);
+  }
+
+  .formOptions {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+}
+
+/* Print styles */
+@media print {
+  .leftPanel {
+    display: none;
+  }
+}

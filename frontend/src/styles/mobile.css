@@ -1,0 +1,762 @@
+/**
+ * Mobile-First CSS Architecture
+ * Phase 2B Week 6 - Day 1
+ * 
+ * Strategy: Mobile-first responsive design with touch-optimized targets
+ */
+
+/* ============================================
+   CSS CUSTOM PROPERTIES (Mobile-First)
+   ============================================ */
+
+:root {
+  /* Breakpoints */
+  --breakpoint-xs: 320px;
+  --breakpoint-sm: 375px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1440px;
+
+  /* Touch Targets (WCAG AAA) */
+  --touch-target-min: 44px;
+  --touch-target-recommended: 48px;
+  --touch-spacing-min: 8px;
+  --touch-spacing-recommended: 12px;
+
+  /* Mobile Typography */
+  --font-size-xs: 12px;
+  --font-size-sm: 14px;
+  --font-size-base: 16px;
+  --font-size-lg: 18px;
+  --font-size-xl: 20px;
+  --font-size-2xl: 24px;
+  --font-size-3xl: 28px;
+  --font-size-4xl: 32px;
+
+  /* Line Heights (Mobile) */
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.75;
+
+  /* Spacing (Mobile) */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+
+  /* Mobile Layout */
+  --mobile-header-height: 56px;
+  --mobile-bottom-nav-height: 64px;
+  --mobile-safe-area-top: env(safe-area-inset-top, 0);
+  --mobile-safe-area-bottom: env(safe-area-inset-bottom, 0);
+  --mobile-safe-area-left: env(safe-area-inset-left, 0);
+  --mobile-safe-area-right: env(safe-area-inset-right, 0);
+
+  /* Mobile Container */
+  --mobile-container-padding: 16px;
+  --mobile-max-width: 100%;
+
+  /* Z-Index Stack (Mobile) */
+  --z-index-bottom-nav: 1000;
+  --z-index-mobile-drawer: 1100;
+  --z-index-bottom-sheet: 1200;
+  --z-index-modal: 1300;
+  --z-index-toast: 1400;
+
+  /* Animation Duration (Mobile) */
+  --duration-instant: 0ms;
+  --duration-fast: 150ms;
+  --duration-normal: 250ms;
+  --duration-slow: 350ms;
+
+  /* Easing Functions */
+  --ease-out: cubic-bezier(0.33, 1, 0.68, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ============================================
+   BASE MOBILE STYLES
+   ============================================ */
+
+/* Mobile HTML Reset */
+html {
+  /* Prevent text size adjustment after orientation change */
+  -webkit-text-size-adjust: 100%;
+  -moz-text-size-adjust: 100%;
+  -ms-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+
+  /* Smooth scrolling */
+  scroll-behavior: smooth;
+
+  /* Font optimization for mobile */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Mobile Body */
+body {
+  /* Remove default margin */
+  margin: 0;
+  padding: 0;
+
+  /* Prevent overscroll bounce on iOS */
+  overscroll-behavior-y: none;
+
+  /* Base font size for mobile */
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-normal);
+
+  /* Touch optimization */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Mobile Container */
+.mobile-container {
+  width: 100%;
+  max-width: var(--mobile-max-width);
+  padding-left: var(--mobile-container-padding);
+  padding-right: var(--mobile-container-padding);
+  margin: 0 auto;
+}
+
+/* Safe Area Padding */
+.safe-area-top {
+  padding-top: var(--mobile-safe-area-top);
+}
+
+.safe-area-bottom {
+  padding-bottom: var(--mobile-safe-area-bottom);
+}
+
+.safe-area-left {
+  padding-left: var(--mobile-safe-area-left);
+}
+
+.safe-area-right {
+  padding-right: var(--mobile-safe-area-right);
+}
+
+.safe-area-inset {
+  padding-top: var(--mobile-safe-area-top);
+  padding-bottom: var(--mobile-safe-area-bottom);
+  padding-left: var(--mobile-safe-area-left);
+  padding-right: var(--mobile-safe-area-right);
+}
+
+/* ============================================
+   TOUCH TARGETS
+   ============================================ */
+
+/* Minimum Touch Target (44×44px WCAG AAA) */
+.touch-target {
+  min-width: var(--touch-target-min);
+  min-height: var(--touch-target-min);
+  padding: var(--space-sm);
+  position: relative;
+}
+
+/* Recommended Touch Target (48×48px Material Design) */
+.touch-target-lg {
+  min-width: var(--touch-target-recommended);
+  min-height: var(--touch-target-recommended);
+  padding: var(--space-md);
+}
+
+/* Touch Target Spacing */
+.touch-spacing {
+  margin: var(--touch-spacing-min);
+}
+
+.touch-spacing-lg {
+  margin: var(--touch-spacing-recommended);
+}
+
+/* Expand clickable area without visual change */
+.touch-target-expand::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  min-width: var(--touch-target-min);
+  min-height: var(--touch-target-min);
+  z-index: -1;
+}
+
+/* ============================================
+   MOBILE BUTTONS
+   ============================================ */
+
+/* Base Mobile Button */
+.btn-mobile {
+  min-height: var(--touch-target-min);
+  padding: var(--space-sm) var(--space-lg);
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all var(--duration-fast) var(--ease-out);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+/* Primary Button */
+.btn-mobile-primary {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #ffffff;
+}
+
+.btn-mobile-primary:active {
+  transform: scale(0.97);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+/* Secondary Button */
+.btn-mobile-secondary {
+  background: #f6f8fa;
+  color: #24292e;
+  border: 1px solid #e1e4e8;
+}
+
+.btn-mobile-secondary:active {
+  background: #e1e4e8;
+}
+
+/* Icon Button (Square) */
+.btn-mobile-icon {
+  min-width: var(--touch-target-min);
+  min-height: var(--touch-target-min);
+  padding: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Full Width Button */
+.btn-mobile-full {
+  width: 100%;
+  display: block;
+}
+
+/* ============================================
+   MOBILE TYPOGRAPHY
+   ============================================ */
+
+/* Fluid Typography (Scales with viewport) */
+.text-fluid-sm {
+  font-size: clamp(12px, 3vw, 14px);
+}
+
+.text-fluid-base {
+  font-size: clamp(14px, 4vw, 16px);
+}
+
+.text-fluid-lg {
+  font-size: clamp(16px, 4.5vw, 20px);
+}
+
+.text-fluid-xl {
+  font-size: clamp(20px, 5vw, 24px);
+}
+
+.text-fluid-2xl {
+  font-size: clamp(24px, 6vw, 32px);
+}
+
+/* Mobile Headings */
+h1.mobile {
+  font-size: var(--font-size-2xl);
+  line-height: var(--line-height-tight);
+  margin-bottom: var(--space-lg);
+}
+
+h2.mobile {
+  font-size: var(--font-size-xl);
+  line-height: var(--line-height-tight);
+  margin-bottom: var(--space-md);
+}
+
+h3.mobile {
+  font-size: var(--font-size-lg);
+  line-height: var(--line-height-normal);
+  margin-bottom: var(--space-md);
+}
+
+/* Mobile Paragraph */
+p.mobile {
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-relaxed);
+  margin-bottom: var(--space-md);
+}
+
+/* Truncate Text */
+.truncate-mobile {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.truncate-mobile-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.truncate-mobile-3 {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ============================================
+   MOBILE FORMS
+   ============================================ */
+
+/* Mobile Input */
+.input-mobile {
+  width: 100%;
+  min-height: var(--touch-target-min);
+  padding: var(--space-sm) var(--space-md);
+  font-size: var(--font-size-base);
+  border: 1px solid #e1e4e8;
+  border-radius: 8px;
+  transition: border-color var(--duration-fast);
+  /* Prevent zoom on iOS */
+  font-size: 16px;
+}
+
+.input-mobile:focus {
+  outline: none;
+  border-color: #0366d6;
+  box-shadow: 0 0 0 3px rgba(3, 102, 214, 0.1);
+}
+
+/* Textarea Mobile */
+.textarea-mobile {
+  width: 100%;
+  min-height: 120px;
+  padding: var(--space-md);
+  font-size: var(--font-size-base);
+  border: 1px solid #e1e4e8;
+  border-radius: 8px;
+  resize: vertical;
+  font-family: inherit;
+  /* Prevent zoom on iOS */
+  font-size: 16px;
+}
+
+/* Select Mobile */
+.select-mobile {
+  width: 100%;
+  min-height: var(--touch-target-min);
+  padding: var(--space-sm) var(--space-md);
+  font-size: var(--font-size-base);
+  border: 1px solid #e1e4e8;
+  border-radius: 8px;
+  background: #ffffff;
+  cursor: pointer;
+  /* Prevent zoom on iOS */
+  font-size: 16px;
+}
+
+/* Checkbox/Radio Mobile */
+.checkbox-mobile,
+.radio-mobile {
+  min-width: 24px;
+  min-height: 24px;
+  margin-right: var(--space-sm);
+  cursor: pointer;
+}
+
+/* ============================================
+   MOBILE CARDS
+   ============================================ */
+
+.card-mobile {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: var(--space-lg);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  margin-bottom: var(--space-md);
+}
+
+.card-mobile-compact {
+  padding: var(--space-md);
+}
+
+.card-mobile-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-md);
+}
+
+.card-mobile-title {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  margin: 0;
+}
+
+.card-mobile-content {
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-relaxed);
+}
+
+.card-mobile-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--space-md);
+  padding-top: var(--space-md);
+  border-top: 1px solid #e1e4e8;
+}
+
+/* ============================================
+   MOBILE LISTS
+   ============================================ */
+
+.list-mobile {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.list-mobile-item {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-target-recommended);
+  padding: var(--space-md);
+  border-bottom: 1px solid #e1e4e8;
+  cursor: pointer;
+  transition: background var(--duration-fast);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.list-mobile-item:active {
+  background: #f6f8fa;
+}
+
+.list-mobile-item:last-child {
+  border-bottom: none;
+}
+
+.list-mobile-item-icon {
+  width: 24px;
+  height: 24px;
+  margin-right: var(--space-md);
+  flex-shrink: 0;
+}
+
+.list-mobile-item-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.list-mobile-item-title {
+  font-size: var(--font-size-base);
+  font-weight: 500;
+  margin-bottom: var(--space-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list-mobile-item-subtitle {
+  font-size: var(--font-size-sm);
+  color: #586069;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list-mobile-item-action {
+  margin-left: var(--space-md);
+  flex-shrink: 0;
+}
+
+/* ============================================
+   MOBILE NAVIGATION
+   ============================================ */
+
+/* Mobile Header */
+.mobile-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--mobile-header-height);
+  background: #ffffff;
+  border-bottom: 1px solid #e1e4e8;
+  padding: 0 var(--mobile-container-padding);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 900;
+}
+
+.mobile-header.with-safe-area {
+  padding-top: var(--mobile-safe-area-top);
+  height: calc(var(--mobile-header-height) + var(--mobile-safe-area-top));
+}
+
+/* Bottom Tab Bar Space */
+.mobile-content-with-bottom-nav {
+  padding-bottom: calc(var(--mobile-bottom-nav-height) + var(--mobile-safe-area-bottom));
+}
+
+/* ============================================
+   MOBILE UTILITIES
+   ============================================ */
+
+/* Hide on Mobile */
+.hide-mobile {
+  display: none;
+}
+
+/* Show only on Mobile */
+.show-mobile {
+  display: block;
+}
+
+/* Prevent Scroll */
+.no-scroll-mobile {
+  overflow: hidden;
+  position: fixed;
+  width: 100%;
+  height: 100%;
+}
+
+/* Full Screen */
+.fullscreen-mobile {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: var(--z-index-modal);
+}
+
+/* Backdrop */
+.backdrop-mobile {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  z-index: var(--z-index-modal);
+  animation: fade-in var(--duration-normal) var(--ease-out);
+}
+
+/* Skeleton Loader */
+.skeleton-mobile {
+  background: linear-gradient(
+    90deg,
+    #f0f0f0 0%,
+    #f8f8f8 50%,
+    #f0f0f0 100%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-loading 1.5s ease-in-out infinite;
+  border-radius: 4px;
+}
+
+@keyframes skeleton-loading {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* Pull to Refresh Indicator */
+.pull-to-refresh {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: var(--space-md);
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 0 0 12px 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  z-index: 999;
+  pointer-events: none;
+}
+
+/* ============================================
+   MOBILE ANIMATIONS
+   ============================================ */
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slide-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes slide-down {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes slide-left {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes slide-right {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+/* ============================================
+   TABLET OVERRIDES (768px+)
+   ============================================ */
+
+@media (min-width: 768px) {
+  :root {
+    --mobile-container-padding: 24px;
+    --mobile-max-width: 720px;
+  }
+
+  .hide-mobile {
+    display: block;
+  }
+
+  .show-mobile {
+    display: none;
+  }
+
+  .card-mobile {
+    padding: var(--space-xl);
+  }
+}
+
+/* ============================================
+   DESKTOP OVERRIDES (1024px+)
+   ============================================ */
+
+@media (min-width: 1024px) {
+  :root {
+    --mobile-container-padding: 32px;
+    --mobile-max-width: 960px;
+  }
+
+  .mobile-header {
+    display: none;
+  }
+
+  .mobile-content-with-bottom-nav {
+    padding-bottom: 0;
+  }
+}
+
+/* ============================================
+   LARGE DESKTOP OVERRIDES (1440px+)
+   ============================================ */
+
+@media (min-width: 1440px) {
+  :root {
+    --mobile-max-width: 1200px;
+  }
+}
+
+/* ============================================
+   ACCESSIBILITY (Reduced Motion)
+   ============================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ============================================
+   DARK MODE SUPPORT
+   ============================================ */
+
+@media (prefers-color-scheme: dark) {
+  .mobile-header {
+    background: #1a202c;
+    border-bottom-color: #2d3748;
+  }
+
+  .card-mobile {
+    background: #2d3748;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  }
+
+  .list-mobile-item {
+    border-bottom-color: #4a5568;
+  }
+
+  .list-mobile-item:active {
+    background: #374151;
+  }
+
+  .input-mobile,
+  .textarea-mobile,
+  .select-mobile {
+    background: #2d3748;
+    border-color: #4a5568;
+    color: #e2e8f0;
+  }
+
+  .btn-mobile-secondary {
+    background: #2d3748;
+    color: #e2e8f0;
+    border-color: #4a5568;
+  }
+
+  .btn-mobile-secondary:active {
+    background: #374151;
+  }
+
+  .backdrop-mobile {
+    background: rgba(0, 0, 0, 0.7);
+  }
+}

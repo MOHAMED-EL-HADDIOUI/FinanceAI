@@ -1,0 +1,647 @@
+/**
+ * NotificationSettings CSS - Phase 2B Week 5
+ * Styles for notification preferences UI
+ */
+
+/* ============================================================================
+   Container
+   ============================================================================ */
+
+.notification-settings {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+  background: #ffffff;
+  min-height: 100vh;
+}
+
+/* ============================================================================
+   Header
+   ============================================================================ */
+
+.settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 32px;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.settings-title h1 {
+  margin: 0 0 8px 0;
+  font-size: 28px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.settings-title p {
+  margin: 0;
+  font-size: 15px;
+  color: #6b7280;
+}
+
+.settings-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* ============================================================================
+   Content Layout
+   ============================================================================ */
+
+.settings-content {
+  display: grid;
+  grid-template-columns: 250px 1fr;
+  gap: 32px;
+}
+
+/* ============================================================================
+   Sidebar
+   ============================================================================ */
+
+.settings-sidebar h3 {
+  margin: 0 0 16px 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.type-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.type-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: #6b7280;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: left;
+}
+
+.type-item:hover {
+  background: #f3f4f6;
+  color: #374151;
+}
+
+.type-item.active {
+  background: #eff6ff;
+  color: #1e40af;
+}
+
+.type-icon {
+  font-size: 20px;
+}
+
+.type-label {
+  flex: 1;
+}
+
+/* ============================================================================
+   Settings Panel
+   ============================================================================ */
+
+.settings-panel {
+  background: white;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  overflow: hidden;
+}
+
+.settings-section {
+  padding: 24px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.settings-section:last-child {
+  border-bottom: none;
+}
+
+.settings-section h2 {
+  margin: 0 0 8px 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.section-description {
+  margin: 0 0 20px 0;
+  font-size: 14px;
+  color: #6b7280;
+}
+
+/* ============================================================================
+   Channel Options
+   ============================================================================ */
+
+.channel-options {
+  display: grid;
+  gap: 12px;
+}
+
+.channel-option {
+  display: flex;
+  align-items: center;
+  padding: 16px;
+  border-radius: 10px;
+  border: 2px solid #e5e7eb;
+  background: white;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.channel-option:hover {
+  border-color: #d1d5db;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+}
+
+.channel-option.active {
+  border-color: #6366f1;
+  background: #f5f3ff;
+}
+
+.channel-option input[type="radio"] {
+  margin-right: 16px;
+  width: 20px;
+  height: 20px;
+  cursor: pointer;
+  accent-color: #6366f1;
+}
+
+.channel-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+}
+
+.channel-icon {
+  width: 24px;
+  height: 24px;
+  color: #6b7280;
+}
+
+.channel-option.active .channel-icon {
+  color: #6366f1;
+}
+
+.channel-content > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.channel-content strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.channel-content span {
+  font-size: 13px;
+  color: #6b7280;
+}
+
+/* ============================================================================
+   Toggle Switch
+   ============================================================================ */
+
+.toggle-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.toggle-info h3 {
+  margin: 0 0 4px 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.toggle-info p {
+  margin: 0;
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.toggle-switch {
+  position: relative;
+  display: inline-block;
+  width: 52px;
+  height: 28px;
+}
+
+.toggle-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.toggle-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #d1d5db;
+  transition: 0.3s;
+  border-radius: 28px;
+}
+
+.toggle-slider:before {
+  position: absolute;
+  content: "";
+  height: 20px;
+  width: 20px;
+  left: 4px;
+  bottom: 4px;
+  background-color: white;
+  transition: 0.3s;
+  border-radius: 50%;
+}
+
+.toggle-switch input:checked + .toggle-slider {
+  background-color: #6366f1;
+}
+
+.toggle-switch input:checked + .toggle-slider:before {
+  transform: translateX(24px);
+}
+
+/* ============================================================================
+   Time Range
+   ============================================================================ */
+
+.time-range {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.time-input {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.time-input label {
+  font-size: 14px;
+  font-weight: 500;
+  color: #374151;
+}
+
+.time-input input[type="time"] {
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid #d1d5db;
+  font-size: 14px;
+  color: #111827;
+  transition: all 0.2s ease;
+}
+
+.time-input input[type="time"]:focus {
+  outline: none;
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+}
+
+.time-arrow {
+  width: 20px;
+  height: 20px;
+  color: #9ca3af;
+  margin-top: 28px;
+}
+
+.time-hint {
+  margin-top: 12px;
+  padding: 12px;
+  background: #eff6ff;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #1e40af;
+}
+
+/* ============================================================================
+   Frequency Options
+   ============================================================================ */
+
+.frequency-options {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.frequency-option {
+  display: flex;
+  align-items: center;
+  padding: 16px;
+  border-radius: 10px;
+  border: 2px solid #e5e7eb;
+  background: white;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.frequency-option:hover {
+  border-color: #d1d5db;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+}
+
+.frequency-option.active {
+  border-color: #6366f1;
+  background: #f5f3ff;
+}
+
+.frequency-option input[type="radio"] {
+  margin-right: 12px;
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  accent-color: #6366f1;
+}
+
+.frequency-content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.frequency-content strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.frequency-content span {
+  font-size: 13px;
+  color: #6b7280;
+}
+
+/* ============================================================================
+   Footer
+   ============================================================================ */
+
+.settings-footer {
+  padding: 24px;
+  background: #f9fafb;
+  border-top: 1px solid #e5e7eb;
+}
+
+.settings-footer .btn-primary {
+  min-width: 200px;
+}
+
+.btn-primary.success {
+  background: #10b981;
+}
+
+.btn-primary.success:hover {
+  background: #059669;
+}
+
+.spinner-small {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ============================================================================
+   Responsive
+   ============================================================================ */
+
+@media (max-width: 1024px) {
+  .settings-content {
+    grid-template-columns: 1fr;
+  }
+  
+  .settings-sidebar {
+    order: 2;
+  }
+  
+  .settings-panel {
+    order: 1;
+  }
+  
+  .type-list {
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 8px;
+  }
+  
+  .type-item {
+    flex: none;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 768px) {
+  .notification-settings {
+    padding: 16px;
+  }
+  
+  .settings-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .settings-actions {
+    width: 100%;
+    flex-direction: column;
+  }
+  
+  .settings-actions button {
+    width: 100%;
+  }
+  
+  .channel-options {
+    grid-template-columns: 1fr;
+  }
+  
+  .frequency-options {
+    grid-template-columns: 1fr;
+  }
+  
+  .time-range {
+    flex-direction: column;
+  }
+  
+  .time-arrow {
+    transform: rotate(90deg);
+    margin-top: 0;
+  }
+  
+  .settings-footer .btn-primary {
+    width: 100%;
+  }
+}
+
+/* ============================================================================
+   Dark Mode
+   ============================================================================ */
+
+@media (prefers-color-scheme: dark) {
+  .notification-settings {
+    background: #111827;
+  }
+  
+  .settings-title h1 {
+    color: #f9fafb;
+  }
+  
+  .settings-title p {
+    color: #9ca3af;
+  }
+  
+  .settings-sidebar h3 {
+    color: #9ca3af;
+  }
+  
+  .type-item {
+    color: #9ca3af;
+  }
+  
+  .type-item:hover {
+    background: #1f2937;
+    color: #d1d5db;
+  }
+  
+  .type-item.active {
+    background: rgba(37, 99, 235, 0.1);
+    color: #60a5fa;
+  }
+  
+  .settings-panel {
+    background: #1f2937;
+    border-color: #374151;
+  }
+  
+  .settings-section {
+    border-color: #374151;
+  }
+  
+  .settings-section h2 {
+    color: #f9fafb;
+  }
+  
+  .section-description {
+    color: #9ca3af;
+  }
+  
+  .channel-option {
+    background: #111827;
+    border-color: #374151;
+  }
+  
+  .channel-option:hover {
+    border-color: #4b5563;
+  }
+  
+  .channel-option.active {
+    border-color: #6366f1;
+    background: rgba(99, 102, 241, 0.1);
+  }
+  
+  .channel-icon {
+    color: #9ca3af;
+  }
+  
+  .channel-option.active .channel-icon {
+    color: #818cf8;
+  }
+  
+  .channel-content strong {
+    color: #f9fafb;
+  }
+  
+  .channel-content span {
+    color: #9ca3af;
+  }
+  
+  .toggle-info h3 {
+    color: #f9fafb;
+  }
+  
+  .toggle-info p {
+    color: #9ca3af;
+  }
+  
+  .toggle-slider {
+    background-color: #4b5563;
+  }
+  
+  .time-input label {
+    color: #d1d5db;
+  }
+  
+  .time-input input[type="time"] {
+    background: #111827;
+    border-color: #4b5563;
+    color: #f9fafb;
+  }
+  
+  .time-input input[type="time"]:focus {
+    border-color: #6366f1;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+  }
+  
+  .time-arrow {
+    color: #6b7280;
+  }
+  
+  .time-hint {
+    background: rgba(37, 99, 235, 0.1);
+    color: #60a5fa;
+  }
+  
+  .frequency-option {
+    background: #111827;
+    border-color: #374151;
+  }
+  
+  .frequency-option:hover {
+    border-color: #4b5563;
+  }
+  
+  .frequency-option.active {
+    border-color: #6366f1;
+    background: rgba(99, 102, 241, 0.1);
+  }
+  
+  .frequency-content strong {
+    color: #f9fafb;
+  }
+  
+  .frequency-content span {
+    color: #9ca3af;
+  }
+  
+  .settings-footer {
+    background: #111827;
+    border-color: #374151;
+  }
+}

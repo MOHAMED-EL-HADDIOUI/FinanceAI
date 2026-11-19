@@ -15,11 +15,30 @@ MAX_BYTES = 10_000_000
 
 @router.get("/api/v1/documents")
 def list_docs(db: Session = Depends(get_db), u=Depends(current_user)):
+    from app.features.reading_time import estimate_reading_time, format_reading_time
+    
     docs = db.query(Document).all()
-    return [{"id": str(d.id), "title": d.title, "category": d.category, "language": d.language,
-             "status": "active" if d.lifecycle_status == "in_force" else "inactive",
-             "processing_status": d.processing_status, "lifecycle_status": d.lifecycle_status,
-             "is_demo": d.is_demo, "chunks": len(d.chunks)} for d in docs]
+    result = []
+    
+    for d in docs:
+        reading_time = estimate_reading_time(d.content or "", d.language)
+        reading_time_formatted = format_reading_time(reading_time, d.language)
+        
+        result.append({
+            "id": str(d.id),
+            "title": d.title,
+            "category": d.category,
+            "language": d.language,
+            "status": "active" if d.lifecycle_status == "in_force" else "inactive",
+            "processing_status": d.processing_status,
+            "lifecycle_status": d.lifecycle_status,
+            "is_demo": d.is_demo,
+            "chunks": len(d.chunks),
+            "reading_time": reading_time,
+            "reading_time_formatted": reading_time_formatted,
+        })
+    
+    return result
 
 @router.post("/api/v1/documents")
 async def upload(file: UploadFile = File(...), title: str = "", category: str = "Documentation administrative",

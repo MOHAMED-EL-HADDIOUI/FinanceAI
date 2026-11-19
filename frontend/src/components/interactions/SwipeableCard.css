@@ -1,0 +1,96 @@
+/* SwipeableCard.css */
+
+.swipeable-card-container {
+  position: relative;
+  overflow: hidden;
+}
+
+/* Background Actions */
+.swipeable-card-background {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+}
+
+/* Card Action */
+.swipeable-card-action {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  color: #ffffff;
+  min-width: 100px;
+}
+
+.swipeable-card-action.left {
+  left: 0;
+  padding-left: 24px;
+  align-items: flex-start;
+}
+
+.swipeable-card-action.right {
+  right: 0;
+  padding-right: 24px;
+  align-items: flex-end;
+}
+
+.swipeable-card-action-icon {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.swipeable-card-action-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.swipeable-card-action-label {
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Card */
+.swipeable-card {
+  position: relative;
+  background: #ffffff;
+  will-change: transform;
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.swipeable-card:active {
+  cursor: grabbing;
+}
+
+.swipeable-card.removing {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Dark Mode */
+@media (prefers-color-scheme: dark) {
+  .swipeable-card {
+    background: #1a202c;
+  }
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .swipeable-card {
+    transition: none !important;
+  }
+}

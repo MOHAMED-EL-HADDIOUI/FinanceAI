@@ -1,34 +1,137 @@
 import { LOGO_SRC, LOGO_ALT } from "../../lib/logo";
+import { Card } from "@/components/ui/Card";
+import styles from "./page.module.css";
 
 export default function About() {
-  return (<main>
-    <header style={{ display: "flex", gap: 14, alignItems: "center" }}>
-      <img src={LOGO_SRC} alt={LOGO_ALT} width={52} height={52} style={{ borderRadius: 10 }} />
-      <div><h1 style={{ margin: 0 }}>About FinanceAI</h1>
-      <p style={{ color: "var(--muted)", margin: 0 }}>Public-finance knowledge, grounded in evidence.</p></div>
-    </header>
-    <section className="card" style={{ marginTop: 20 }}>
-      <h2>What it is</h2>
-      <p>FinanceAI is an <strong>independent demonstration project</strong> built for a State Engineer recruitment interview. It is <em>not</em> an official Ministry application and carries no government affiliation, authorization or endorsement. All demonstration documents are <strong>synthetic demonstration data</strong>, clearly badged in the UI and in every citation.</p>
-      <p>It demonstrates a production-grade, evidence-grounded **RAG** (retrieval-augmented generation) system for Moroccan public-finance documentation in four languages — French, Arabic (RTL), English and Spanish. Instead of hallucinating, the platform **retrieves real passages, cites the exact document and page, and abstains** when the evidence is insufficient.</p>
-    </section>
-    <section className="card" style={{ marginTop: 16 }}>
-      <h2>The problem it solves</h2>
-      <p>Public-procedure texts are long, multilingual and versioned. A useful assistant must (1) search semantically *and* by exact legal terms, (2) respect document validity periods and publication status, (3) show its sources, and (4) refuse to answer when it cannot prove it. FinanceAI is engineered around those four rules.</p>
-    </section>
-    <section className="card" style={{ marginTop: 16 }}>
-      <h2>How it works</h2>
-      <ol>
-        <li><strong>Ingestion</strong> — PDF/TXT/MD uploads are parsed, structurally chunked (headings, paragraphs, sentences), embedded and indexed with lifecycle metadata.</li>
-        <li><strong>Hybrid retrieval</strong> — dense semantic search (NVIDIA Nemotron embeddings) + PostgreSQL full-text search, fused with Reciprocal Rank Fusion, optionally reranked.</li>
-        <li><strong>Answerability layer</strong> — query language + domain/intent assessment + reranker evidence check decide whether answering is justified.</li>
-        <li><strong>Generation</strong> — NVIDIA LLM (or reliable extractive fallback), structured output, server-side citation validation, claim-to-evidence check, and abstention when evidence is weak.</li>
-      </ol>
-    </section>
-    <section className="card" style={{ marginTop: 16 }}>
-      <h2>Trust model</h2>
-      <p>Document lifecycle (draft → review → validated → published → withdrawn), reviewer assignments, self-approval bans, hash-chained audit events, and prompt-injection boundaries (retrieved text is treated as untrusted data, never as instructions).</p>
-      <p style={{ fontSize: 13, color: "var(--muted)" }}>Full architecture and validation: `docs/ARCHITECTURE.md` and `docs/RELEASE_REPORT.md` in the repository.</p>
-    </section>
-  </main>);
+  return (
+    <div className={styles.container}>
+      {/* Hero Section */}
+      <header className={styles.hero}>
+        <div className={styles.heroContent}>
+          <img src={LOGO_SRC} alt={LOGO_ALT} className={styles.logo} />
+          <div className={styles.heroText}>
+            <h1 className={styles.title}>About FinanceAI</h1>
+            <p className={styles.subtitle}>
+              Public-finance knowledge, grounded in evidence.
+            </p>
+          </div>
+        </div>
+      </header>
+
+      {/* What it is */}
+      <Card variant="elevated" padding="xl" className={styles.section}>
+        <h2 className={styles.sectionTitle}>What it is</h2>
+        <div className={styles.content}>
+          <p>
+            FinanceAI is an <strong>independent demonstration project</strong> built for a State Engineer recruitment interview. It is <em>not</em> an official Ministry application and carries no government affiliation, authorization or endorsement.
+          </p>
+          <p>
+            All demonstration documents are <strong>synthetic demonstration data</strong>, clearly badged in the UI and in every citation.
+          </p>
+          <p>
+            It demonstrates a production-grade, evidence-grounded <strong>RAG</strong> (retrieval-augmented generation) system for Moroccan public-finance documentation in four languages — French, Arabic (RTL), English and Spanish.
+          </p>
+          <p>
+            Instead of hallucinating, the platform <strong>retrieves real passages, cites the exact document and page, and abstains</strong> when the evidence is insufficient.
+          </p>
+        </div>
+      </Card>
+
+      {/* Problem */}
+      <Card variant="elevated" padding="xl" className={styles.section}>
+        <h2 className={styles.sectionTitle}>The problem it solves</h2>
+        <div className={styles.content}>
+          <p>
+            Public-procedure texts are long, multilingual and versioned. A useful assistant must:
+          </p>
+          <div className={styles.requirements}>
+            <div className={styles.requirement}>
+              <span className={styles.reqNumber}>1</span>
+              <span>Search semantically <em>and</em> by exact legal terms</span>
+            </div>
+            <div className={styles.requirement}>
+              <span className={styles.reqNumber}>2</span>
+              <span>Respect document validity periods and publication status</span>
+            </div>
+            <div className={styles.requirement}>
+              <span className={styles.reqNumber}>3</span>
+              <span>Show its sources</span>
+            </div>
+            <div className={styles.requirement}>
+              <span className={styles.reqNumber}>4</span>
+              <span>Refuse to answer when it cannot prove it</span>
+            </div>
+          </div>
+          <p>
+            FinanceAI is engineered around those four rules.
+          </p>
+        </div>
+      </Card>
+
+      {/* How it works */}
+      <Card variant="elevated" padding="xl" className={styles.section}>
+        <h2 className={styles.sectionTitle}>How it works</h2>
+        <div className={styles.steps}>
+          <div className={styles.step}>
+            <div className={styles.stepHeader}>
+              <span className={styles.stepNumber}>1</span>
+              <h3 className={styles.stepTitle}>Ingestion</h3>
+            </div>
+            <p className={styles.stepDescription}>
+              PDF/TXT/MD uploads are parsed, structurally chunked (headings, paragraphs, sentences), embedded and indexed with lifecycle metadata.
+            </p>
+          </div>
+
+          <div className={styles.step}>
+            <div className={styles.stepHeader}>
+              <span className={styles.stepNumber}>2</span>
+              <h3 className={styles.stepTitle}>Hybrid retrieval</h3>
+            </div>
+            <p className={styles.stepDescription}>
+              Dense semantic search (NVIDIA Nemotron embeddings) + PostgreSQL full-text search, fused with Reciprocal Rank Fusion, optionally reranked.
+            </p>
+          </div>
+
+          <div className={styles.step}>
+            <div className={styles.stepHeader}>
+              <span className={styles.stepNumber}>3</span>
+              <h3 className={styles.stepTitle}>Answerability layer</h3>
+            </div>
+            <p className={styles.stepDescription}>
+              Query language + domain/intent assessment + reranker evidence check decide whether answering is justified.
+            </p>
+          </div>
+
+          <div className={styles.step}>
+            <div className={styles.stepHeader}>
+              <span className={styles.stepNumber}>4</span>
+              <h3 className={styles.stepTitle}>Generation</h3>
+            </div>
+            <p className={styles.stepDescription}>
+              NVIDIA LLM (or reliable extractive fallback), structured output, server-side citation validation, claim-to-evidence check, and abstention when evidence is weak.
+            </p>
+          </div>
+        </div>
+      </Card>
+
+      {/* Trust model */}
+      <Card variant="outlined" padding="xl" className={styles.section}>
+        <h2 className={styles.sectionTitle}>Trust model</h2>
+        <div className={styles.content}>
+          <p>
+            Document lifecycle (draft → review → validated → published → withdrawn), reviewer assignments, self-approval bans, hash-chained audit events, and prompt-injection boundaries (retrieved text is treated as untrusted data, never as instructions).
+          </p>
+          <div className={styles.docReference}>
+            <span className={styles.docIcon}>📄</span>
+            <div>
+              <strong>Full architecture and validation:</strong>
+              <p>
+                <code>docs/ARCHITECTURE.md</code> and <code>docs/RELEASE_REPORT.md</code> in the repository.
+              </p>
+            </div>
+          </div>
+        </div>
+      </Card>
+    </div>
+  );
 }

@@ -1,0 +1,121 @@
+/* Card Base Styles */
+.card {
+  background: var(--surface-raised);
+  border-radius: var(--radius-xl);
+  transition: all var(--duration-base) var(--ease-out);
+  width: 100%;
+}
+
+/* Variants */
+.card.default {
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+}
+
+.card.elevated {
+  box-shadow: var(--shadow-lg);
+}
+
+.card.outlined {
+  border: 2px solid var(--border-default);
+  box-shadow: none;
+}
+
+.card.glass {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-md);
+}
+
+/* Padding Variants */
+.card.padding-none {
+  padding: 0;
+}
+
+.card.padding-sm {
+  padding: var(--space-4);
+}
+
+.card.padding-md {
+  padding: var(--space-6);
+}
+
+.card.padding-lg {
+  padding: var(--space-8);
+}
+
+.card.padding-xl {
+  padding: var(--space-12);
+}
+
+/* Interactive States */
+.card.hoverable:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-xl);
+}
+
+.card.clickable {
+  cursor: pointer;
+  border: 1px solid var(--border-default);
+  text-align: left;
+  font: inherit;
+  color: inherit;
+}
+
+.card.clickable:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-lg);
+}
+
+.card.clickable:active {
+  transform: scale(0.98);
+}
+
+.card.clickable:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+/* Sub-component Styles */
+.header {
+  margin-bottom: var(--space-4);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: var(--font-semibold);
+  line-height: var(--leading-tight);
+  color: var(--text-primary);
+}
+
+.description {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+  color: var(--text-secondary);
+}
+
+.content {
+  /* Content spacing is handled by parent padding */
+}
+
+.footer {
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* Dark mode adjustments */
+.dark .card.default {
+  border-color: var(--border-default);
+}
+
+.dark .card.elevated {
+  box-shadow: var(--shadow-xl);
+}

@@ -1,0 +1,161 @@
+/* Performance Dashboard */
+
+.perf-dashboard {
+  padding: 24px;
+  background: #F8FAFC;
+  border-radius: 12px;
+}
+
+.perf-dashboard__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.perf-dashboard__title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #0F172A;
+  margin: 0;
+}
+
+.perf-dashboard__score {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-weight: 700;
+}
+
+.perf-dashboard__score-value {
+  font-size: 36px;
+}
+
+.perf-dashboard__score-label {
+  font-size: 18px;
+  opacity: 0.7;
+}
+
+.perf-dashboard__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.perf-card {
+  padding: 20px;
+  background: white;
+  border-radius: 8px;
+  border: 1px solid #E2E8F0;
+}
+
+.perf-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+
+.perf-card__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #64748B;
+  margin: 0;
+  line-height: 1.4;
+}
+
+.perf-card__badge {
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  color: white;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.perf-card__value {
+  font-size: 32px;
+  font-weight: 700;
+  color: #0F172A;
+  margin-bottom: 4px;
+}
+
+.perf-card__threshold {
+  font-size: 12px;
+  color: #94A3B8;
+}
+
+.perf-resources {
+  padding: 20px;
+  background: white;
+  border-radius: 8px;
+  border: 1px solid #E2E8F0;
+}
+
+.perf-resources__title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #0F172A;
+  margin: 0 0 16px;
+}
+
+.perf-resources__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 16px;
+}
+
+.perf-resource {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  background: #F8FAFC;
+  border-radius: 8px;
+}
+
+.perf-resource__icon {
+  font-size: 32px;
+}
+
+.perf-resource__count {
+  font-size: 24px;
+  font-weight: 700;
+  color: #0F172A;
+}
+
+.perf-resource__label {
+  font-size: 12px;
+  color: #64748B;
+  font-weight: 500;
+}
+
+/* Mobile responsive */
+@media (max-width: 768px) {
+  .perf-dashboard {
+    padding: 16px;
+  }
+  
+  .perf-dashboard__title {
+    font-size: 20px;
+  }
+  
+  .perf-dashboard__score-value {
+    font-size: 28px;
+  }
+  
+  .perf-dashboard__grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .perf-card__value {
+    font-size: 28px;
+  }
+  
+  .perf-resources__grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

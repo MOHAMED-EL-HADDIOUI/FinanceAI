@@ -1,0 +1,266 @@
+/**
+ * DigestPreview CSS - Phase 2B Week 5
+ */
+
+.digest-preview {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.preview-header h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.frequency-selector {
+  display: flex;
+  gap: 8px;
+  padding: 4px;
+  background: #f3f4f6;
+  border-radius: 8px;
+}
+
+.frequency-selector button {
+  padding: 8px 16px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: #6b7280;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.frequency-selector button:hover {
+  color: #374151;
+}
+
+.frequency-selector button.active {
+  background: white;
+  color: #111827;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.preview-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+  background: #eff6ff;
+  border-radius: 10px;
+  margin-bottom: 24px;
+}
+
+.preview-info p {
+  margin: 0;
+  font-size: 14px;
+  color: #1e40af;
+}
+
+.preview-email {
+  background: white;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  overflow: hidden;
+}
+
+.email-header {
+  padding: 32px 24px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  text-align: center;
+}
+
+.email-header h3 {
+  margin: 0 0 8px 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.email-header p {
+  margin: 0;
+  font-size: 15px;
+  opacity: 0.9;
+}
+
+.email-body {
+  padding: 24px;
+}
+
+.email-notification {
+  padding: 16px;
+  margin-bottom: 12px;
+  background: #f9fafb;
+  border-left: 4px solid #6366f1;
+  border-radius: 8px;
+}
+
+.email-notification:last-child {
+  margin-bottom: 0;
+}
+
+.email-notif-title {
+  margin-bottom: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.email-notif-message {
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: #6b7280;
+  line-height: 1.5;
+}
+
+.email-notif-time {
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+.email-footer {
+  padding: 24px;
+  text-align: center;
+  border-top: 1px solid #e5e7eb;
+}
+
+.email-cta {
+  padding: 12px 24px;
+  border-radius: 8px;
+  border: none;
+  background: #6366f1;
+  color: white;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  margin-bottom: 16px;
+}
+
+.email-unsubscribe {
+  margin: 0;
+  font-size: 13px;
+  color: #9ca3af;
+}
+
+.email-unsubscribe a {
+  color: #6366f1;
+  text-decoration: none;
+}
+
+.email-unsubscribe a:hover {
+  text-decoration: underline;
+}
+
+.preview-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 60px 40px;
+}
+
+.preview-loading .spinner {
+  width: 40px;
+  height: 40px;
+  border: 4px solid #e5e7eb;
+  border-top-color: #6366f1;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin-bottom: 16px;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.preview-loading p {
+  margin: 0;
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.preview-empty {
+  padding: 60px 40px;
+  text-align: center;
+}
+
+.preview-empty p {
+  margin: 0;
+  font-size: 14px;
+  color: #6b7280;
+}
+
+@media (prefers-color-scheme: dark) {
+  .digest-preview {
+    color: #f9fafb;
+  }
+  
+  .preview-header h2 {
+    color: #f9fafb;
+  }
+  
+  .frequency-selector {
+    background: #1f2937;
+  }
+  
+  .frequency-selector button {
+    color: #9ca3af;
+  }
+  
+  .frequency-selector button:hover {
+    color: #d1d5db;
+  }
+  
+  .frequency-selector button.active {
+    background: #374151;
+    color: #f9fafb;
+  }
+  
+  .preview-info {
+    background: rgba(37, 99, 235, 0.1);
+  }
+  
+  .preview-info p {
+    color: #60a5fa;
+  }
+  
+  .preview-email {
+    background: #1f2937;
+    border-color: #374151;
+  }
+  
+  .email-body {
+    background: #111827;
+  }
+  
+  .email-notification {
+    background: #1f2937;
+  }
+  
+  .email-notif-title {
+    color: #f9fafb;
+  }
+  
+  .email-notif-message {
+    color: #9ca3af;
+  }
+  
+  .email-notif-time {
+    color: #6b7280;
+  }
+  
+  .email-footer {
+    border-color: #374151;
+    background: #111827;
+  }
+}

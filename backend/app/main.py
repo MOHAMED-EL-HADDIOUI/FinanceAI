@@ -65,13 +65,26 @@ def create_app() -> FastAPI:
     app.add_middleware(RateLimitMiddleware)
     app.add_middleware(SecurityHeadersMiddleware)
     install_handlers(app)
-    from app.api.routers import admin, auth, chat, documents, governance, system
+    from app.api.routers import activity, activity_feed, admin, analytics, analytics_advanced, auth, batch_upload, chat, comments, documents, governance, insights, invitations, notifications, search, system, teams, versions, websocket
     app.include_router(auth.router)
     app.include_router(documents.router)
     app.include_router(chat.router)
     app.include_router(governance.router)
     app.include_router(admin.router)
     app.include_router(system.router)
+    app.include_router(analytics.router)
+    app.include_router(batch_upload.router)
+    app.include_router(search.router)
+    app.include_router(teams.router)
+    app.include_router(invitations.router)
+    app.include_router(activity.router)
+    app.include_router(activity_feed.router)
+    app.include_router(analytics_advanced.router)
+    app.include_router(versions.router)
+    app.include_router(insights.router)
+    app.include_router(websocket.router)
+    app.include_router(comments.router)
+    app.include_router(notifications.router)
     return app
 
 app = create_app()

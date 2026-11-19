@@ -11,3 +11,19 @@ httpx==0.28.1
 pytest==9.1.1
 redis==5.0.5
 python-docx==1.1.2
+
+# Phase 1A - Export & Analytics
+reportlab==4.2.5
+openpyxl==3.1.5
+celery[redis]==5.4.0
+pytesseract==0.3.13
+pdf2image==1.17.0
+tabula-py==2.9.3
+Pillow==11.0.0
+
+# Phase 1B - Document Processing
+opencv-python==4.10.0.84
+camelot-py[cv]==0.11.0
+pdfplumber==0.11.4
+flower==2.0.1
+PyPDF2==3.0.1

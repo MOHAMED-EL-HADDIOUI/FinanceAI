@@ -17,6 +17,13 @@ class User(Base):
     failed_attempts:Mapped[int]=mapped_column(Integer,default=0)
     locked_until:Mapped[datetime.datetime]=mapped_column(DateTime,nullable=True)
     created_at:Mapped[datetime.datetime]=mapped_column(DateTime,default=now)
+    # Team relationships
+    memberships=relationship("Membership",back_populates="user",cascade="all,delete-orphan")
+    # Comment relationships
+    comments=relationship("Comment",foreign_keys="Comment.user_id",back_populates="author")
+    mentions_received=relationship("Mention",foreign_keys="Mention.user_id",back_populates="user")
+    comment_reactions=relationship("CommentReaction",back_populates="user")
+    notifications=relationship("Notification",foreign_keys="Notification.user_id",back_populates="user")
 class Document(Base):
     __tablename__="documents"
     id:Mapped[str]=mapped_column(String,primary_key=True,default=uid)
@@ -43,6 +50,7 @@ class Document(Base):
     content:Mapped[str]=mapped_column(Text,default="")  # stored extracted text for demo; chunks below
     created_at:Mapped[datetime.datetime]=mapped_column(DateTime,default=now)
     chunks=relationship("Chunk",back_populates="document",cascade="all,delete-orphan")
+    comments=relationship("Comment",back_populates="document",cascade="all,delete-orphan")
 class Chunk(Base):
     __tablename__="document_chunks"
     id:Mapped[str]=mapped_column(String,primary_key=True,default=uid)

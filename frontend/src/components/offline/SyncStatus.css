@@ -1,0 +1,264 @@
+/* Sync Status - Background sync indicator */
+
+.sync-status {
+  padding: 16px;
+  border-radius: 8px;
+  background: white;
+  border: 1px solid #E2E8F0;
+}
+
+.sync-status--offline {
+  background: #FEE2E2;
+  border-color: #FECACA;
+}
+
+.sync-status__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sync-status__icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+}
+
+.sync-status__icon--offline {
+  color: #EF4444;
+}
+
+.sync-status__icon--syncing {
+  color: #3B82F6;
+  animation: spin 1s linear infinite;
+}
+
+.sync-status__icon--pending {
+  color: #F59E0B;
+}
+
+.sync-status__icon--synced {
+  color: #10B981;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.sync-status__text {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+  color: #0F172A;
+}
+
+.sync-status--offline .sync-status__text {
+  color: #DC2626;
+}
+
+.sync-status__sync-button {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 6px;
+  background: #6366F1;
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.sync-status__sync-button:hover:not(:disabled) {
+  background: #4F46E5;
+}
+
+.sync-status__sync-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.sync-status__details {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #E2E8F0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sync-status__detail {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+}
+
+.sync-status__detail-label {
+  color: #64748B;
+  font-weight: 500;
+}
+
+.sync-status__detail-value {
+  color: #0F172A;
+  font-weight: 600;
+}
+
+.sync-status__detail-value--success {
+  color: #10B981;
+}
+
+.sync-status__detail-value--error {
+  color: #EF4444;
+}
+
+.sync-status__detail-value--warning {
+  color: #F59E0B;
+}
+
+.sync-status__queue {
+  margin-top: 8px;
+}
+
+.sync-status__queue-header {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0F172A;
+  margin-bottom: 8px;
+}
+
+.sync-status__queue-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.sync-status__queue-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  font-size: 12px;
+  color: #64748B;
+}
+
+.sync-status__queue-operation {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #F1F5F9;
+  color: #334155;
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 10px;
+}
+
+.sync-status__queue-entity {
+  font-family: monospace;
+  color: #64748B;
+}
+
+.sync-status__queue-retries {
+  margin-left: auto;
+  color: #F59E0B;
+  font-weight: 600;
+}
+
+.sync-status__queue-more {
+  padding: 6px 0;
+  font-size: 12px;
+  color: #94A3B8;
+  font-style: italic;
+}
+
+/* Sync Indicator - Compact version */
+.sync-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sync-indicator__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.sync-indicator--offline .sync-indicator__dot {
+  background: #EF4444;
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+.sync-indicator--syncing .sync-indicator__spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #3B82F6;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+.sync-indicator--pending .sync-indicator__badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: #F59E0B;
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.sync-indicator--synced .sync-indicator__dot {
+  background: #10B981;
+}
+
+.sync-indicator__label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sync-indicator--offline .sync-indicator__label {
+  color: #EF4444;
+}
+
+.sync-indicator--syncing .sync-indicator__label {
+  color: #3B82F6;
+}
+
+.sync-indicator--pending .sync-indicator__label {
+  color: #F59E0B;
+}
+
+.sync-indicator--synced .sync-indicator__label {
+  color: #10B981;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* Mobile responsive */
+@media (max-width: 640px) {
+  .sync-status {
+    padding: 12px;
+  }
+  
+  .sync-status__sync-button {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .sync-status__icon--syncing,
+  .sync-indicator__spinner {
+    animation: none;
+  }
+  
+  .sync-indicator--offline .sync-indicator__dot {
+    animation: none;
+  }
+}

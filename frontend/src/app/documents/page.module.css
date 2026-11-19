@@ -1,0 +1,451 @@
+/* Documents Library Page */
+
+.container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+}
+
+/* Header */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-8);
+}
+
+.title {
+  font-size: var(--text-4xl);
+  font-weight: 700;
+  font-family: var(--font-display);
+  color: var(--text-primary);
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+
+.headerActions {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+/* View Toggle */
+.viewToggle {
+  display: flex;
+  background: var(--surface-raised);
+  border-radius: var(--radius-md);
+  padding: var(--space-1);
+  gap: var(--space-1);
+}
+
+.viewButton {
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-lg);
+  transition: all var(--duration-fast) var(--ease-out);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+}
+
+.viewButton:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.viewButton.active {
+  background: var(--primary-500);
+  color: white;
+}
+
+/* Login Container */
+.loginContainer {
+  max-width: 440px;
+  margin: var(--space-12) auto;
+}
+
+.loginForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* Upload Card */
+.uploadCard {
+  margin-bottom: var(--space-6);
+}
+
+.uploadContent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.uploadInfo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.uploadTitle {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.uploadDescription {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.uploadActions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-3);
+  align-items: end;
+}
+
+.uploadStatus {
+  padding: var(--space-3);
+  background: var(--info-50);
+  color: var(--info-700);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  border-left: 3px solid var(--info-500);
+}
+
+.jobId {
+  color: var(--info-600);
+  font-weight: 600;
+}
+
+/* Filters */
+.filters {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.searchInput {
+  grid-column: 1;
+}
+
+.select {
+  padding: var(--space-3);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md);
+  background: var(--surface-base);
+  color: var(--text-primary);
+  font-size: var(--text-base);
+  cursor: pointer;
+  transition: all var(--duration-fast) var(--ease-out);
+}
+
+.select:hover {
+  border-color: var(--border-hover);
+}
+
+.select:focus {
+  outline: none;
+  border-color: var(--primary-500);
+  box-shadow: 0 0 0 3px var(--primary-100);
+}
+
+/* Results Bar */
+.resultsBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-4);
+}
+
+.resultsCount {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+/* Empty State */
+.emptyState {
+  text-align: center;
+  padding: var(--space-12) var(--space-6);
+}
+
+.emptyIcon {
+  font-size: 80px;
+  margin-bottom: var(--space-4);
+  opacity: 0.3;
+}
+
+.emptyTitle {
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 0 var(--space-2);
+}
+
+.emptyDescription {
+  font-size: var(--text-base);
+  color: var(--text-secondary);
+  margin: 0;
+  max-width: 400px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Grid View */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: var(--space-4);
+}
+
+.docCard {
+  display: flex;
+  flex-direction: column;
+  transition: transform var(--duration-base) var(--ease-out), box-shadow var(--duration-base) var(--ease-out);
+}
+
+.docCard:hover {
+  transform: translateY(-4px);
+}
+
+.docHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: var(--space-3);
+}
+
+.docIcon {
+  font-size: var(--text-3xl);
+  width: 56px;
+  height: 56px;
+  background: var(--primary-50);
+  border-radius: var(--radius-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.docBadge {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.docBadge[data-status="draft"] {
+  background: var(--neutral-100);
+  color: var(--neutral-700);
+}
+
+.docBadge[data-status="under_review"] {
+  background: var(--warning-100);
+  color: var(--warning-700);
+}
+
+.docBadge[data-status="validated"],
+.docBadge[data-status="in_force"],
+.docBadge[data-status="published"] {
+  background: var(--success-100);
+  color: var(--success-700);
+}
+
+.docBadge[data-status="withdrawn"] {
+  background: var(--danger-100);
+  color: var(--danger-700);
+}
+
+.docTitle {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  margin: 0 0 var(--space-4);
+  line-height: var(--leading-tight);
+}
+
+.docTitle a {
+  color: var(--text-primary);
+  text-decoration: none;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.docTitle a:hover {
+  color: var(--primary-600);
+}
+
+.docMeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  flex: 1;
+}
+
+.metaItem strong {
+  color: var(--text-primary);
+  font-weight: 600;
+  margin-right: var(--space-1);
+}
+
+.docFooter {
+  display: flex;
+  justify-content: space-between;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-primary);
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+}
+
+.footerItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* List/Table View */
+.tableContainer {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.table thead {
+  background: var(--surface-raised);
+  border-bottom: 2px solid var(--border-primary);
+}
+
+.table th {
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  font-size: var(--text-xs);
+  letter-spacing: 0.05em;
+}
+
+.table tbody tr {
+  border-bottom: 1px solid var(--border-primary);
+  transition: background var(--duration-fast) var(--ease-out);
+}
+
+.table tbody tr:hover {
+  background: var(--surface-hover);
+}
+
+.table td {
+  padding: var(--space-4);
+  color: var(--text-primary);
+}
+
+.titleCell {
+  font-weight: 600;
+}
+
+.titleCell a {
+  color: var(--primary-600);
+  text-decoration: none;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.titleCell a:hover {
+  color: var(--primary-700);
+  text-decoration: underline;
+}
+
+.statusBadge {
+  display: inline-flex;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.statusBadge[data-status="draft"] {
+  background: var(--neutral-100);
+  color: var(--neutral-700);
+}
+
+.statusBadge[data-status="under_review"] {
+  background: var(--warning-100);
+  color: var(--warning-700);
+}
+
+.statusBadge[data-status="validated"],
+.statusBadge[data-status="in_force"],
+.statusBadge[data-status="published"] {
+  background: var(--success-100);
+  color: var(--success-700);
+}
+
+.statusBadge[data-status="withdrawn"] {
+  background: var(--danger-100);
+  color: var(--danger-700);
+}
+
+/* Error Message */
+.errorMessage {
+  padding: var(--space-3);
+  background: var(--danger-50);
+  color: var(--danger-700);
+  border-radius: var(--radius-md);
+  border-left: 3px solid var(--danger-500);
+  font-size: var(--text-sm);
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  }
+
+  .filters {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+  }
+
+  .title {
+    font-size: var(--text-3xl);
+  }
+
+  .uploadActions {
+    grid-template-columns: 1fr;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tableContainer {
+    overflow-x: scroll;
+  }
+
+  .table {
+    min-width: 800px;
+  }
+}

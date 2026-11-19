@@ -2,8 +2,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { LOGO_SRC, LOGO_ALT } from "../lib/logo";
+import { ThemeToggle } from "./ThemeToggle";
 
-const NAV = [["/", "Home / Chat"], ["/about", "About"], ["/features", "Features"], ["/contact", "Contact"], ["/login", "Login"], ["/register", "Register"], ["/admin/review", "Review Queue"], ["/admin/activity", "Activity"], ["/profile/activity", "My Activity"], ["/documents", "Documents"]];
+const NAV = [["/", "Home / Chat"], ["/about", "About"], ["/features", "Features"], ["/contact", "Contact"], ["/login", "Login"], ["/register", "Register"], ["/admin/review", "Review Queue"], ["/admin/activity", "Activity"], ["/profile/activity", "My Activity"], ["/documents", "Documents"], ["/search", "Advanced Search"], ["/analytics", "Analytics"]];
 
 export function Sidebar() {
   const [open, setOpen] = useState(false);
@@ -17,6 +18,9 @@ export function Sidebar() {
         </Link>
         <p style={{ color: "#94A3B8", fontSize: 13 }}>Public Finance Knowledge</p>
         {NAV.map(([href, label]) => <Link key={href} href={href} onClick={() => setOpen(false)}>{label}</Link>)}
+        <div style={{ marginTop: "auto", paddingTop: 16, borderTop: "1px solid var(--border)" }}>
+          <ThemeToggle />
+        </div>
         <span className="badge badge-demo">DEMO MODE</span>
       </aside>
     </>

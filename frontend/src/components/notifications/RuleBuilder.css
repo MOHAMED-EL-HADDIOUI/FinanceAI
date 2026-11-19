@@ -1,0 +1,580 @@
+/**
+ * RuleBuilder CSS - Phase 2B Week 5
+ * Visual rule builder styling
+ */
+
+/* ============================================================================
+   Container
+   ============================================================================ */
+
+.rule-builder {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+/* ============================================================================
+   Header
+   ============================================================================ */
+
+.rule-builder-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.rule-builder-header h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.header-actions {
+  display: flex;
+  gap: 12px;
+}
+
+/* ============================================================================
+   Builder Content
+   ============================================================================ */
+
+.rule-builder-content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.builder-section {
+  background: white;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  padding: 24px;
+}
+
+.builder-section h3 {
+  margin: 0 0 16px 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.section-header h3 {
+  margin: 0;
+}
+
+/* ============================================================================
+   Form Groups
+   ============================================================================ */
+
+.form-group {
+  margin-bottom: 16px;
+}
+
+.form-group:last-child {
+  margin-bottom: 0;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #374151;
+}
+
+.form-group input,
+.form-group textarea {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid #d1d5db;
+  font-size: 14px;
+  color: #111827;
+  transition: all 0.2s ease;
+}
+
+.form-group input:focus,
+.form-group textarea:focus {
+  outline: none;
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+}
+
+.form-group textarea {
+  resize: vertical;
+  font-family: inherit;
+}
+
+/* ============================================================================
+   Conditions
+   ============================================================================ */
+
+.conditions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.condition-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: #f9fafb;
+  border-radius: 8px;
+}
+
+.condition-number {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #6366f1;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 50%;
+}
+
+.condition-item select,
+.condition-item input {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+  font-size: 14px;
+  color: #111827;
+  background: white;
+  transition: all 0.2s ease;
+}
+
+.condition-item select:focus,
+.condition-item input:focus {
+  outline: none;
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+}
+
+/* ============================================================================
+   Actions
+   ============================================================================ */
+
+.actions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.action-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: #f0fdf4;
+  border-radius: 8px;
+}
+
+.action-number {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #10b981;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 50%;
+}
+
+.action-item select,
+.action-item input {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+  font-size: 14px;
+  color: #111827;
+  background: white;
+  transition: all 0.2s ease;
+}
+
+.action-item select:focus,
+.action-item input:focus {
+  outline: none;
+  border-color: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+}
+
+/* ============================================================================
+   Buttons
+   ============================================================================ */
+
+.btn-small {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: none;
+  background: #f3f4f6;
+  color: #374151;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-small:hover {
+  background: #e5e7eb;
+}
+
+.btn-icon,
+.btn-icon-danger {
+  padding: 8px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-icon svg,
+.btn-icon-danger svg {
+  width: 18px;
+  height: 18px;
+}
+
+.btn-icon {
+  color: #6b7280;
+}
+
+.btn-icon:hover {
+  background: #f3f4f6;
+  color: #374151;
+}
+
+.btn-icon-danger {
+  color: #ef4444;
+}
+
+.btn-icon-danger:hover {
+  background: #fee2e2;
+}
+
+/* ============================================================================
+   Rules List
+   ============================================================================ */
+
+.rules-list {
+  display: grid;
+  gap: 16px;
+}
+
+.rule-card {
+  background: white;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  padding: 20px;
+  transition: all 0.2s ease;
+}
+
+.rule-card:hover {
+  border-color: #d1d5db;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+}
+
+.rule-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.rule-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rule-title h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.rule-status {
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.rule-status.active {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.rule-status.inactive {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.rule-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.rule-description {
+  margin: 0 0 16px 0;
+  font-size: 14px;
+  color: #6b7280;
+  line-height: 1.5;
+}
+
+.rule-summary {
+  display: flex;
+  gap: 24px;
+  padding-top: 16px;
+  border-top: 1px solid #f3f4f6;
+}
+
+.summary-section {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.summary-section strong {
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.summary-section span {
+  color: #111827;
+  font-weight: 600;
+}
+
+/* ============================================================================
+   Empty State
+   ============================================================================ */
+
+.rules-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 80px 40px;
+  background: white;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  text-align: center;
+}
+
+.empty-icon {
+  width: 80px;
+  height: 80px;
+  color: #d1d5db;
+  margin-bottom: 20px;
+}
+
+.rules-empty h3 {
+  margin: 0 0 8px 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.rules-empty p {
+  margin: 0 0 24px 0;
+  font-size: 14px;
+  color: #6b7280;
+}
+
+/* ============================================================================
+   Responsive
+   ============================================================================ */
+
+@media (max-width: 768px) {
+  .rule-builder {
+    padding: 16px;
+  }
+  
+  .rule-builder-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  
+  .header-actions {
+    width: 100%;
+  }
+  
+  .header-actions button {
+    flex: 1;
+  }
+  
+  .condition-item,
+  .action-item {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .condition-number,
+  .action-number {
+    align-self: flex-start;
+  }
+  
+  .btn-icon-danger {
+    align-self: flex-end;
+  }
+  
+  .rule-card-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  
+  .rule-summary {
+    flex-direction: column;
+    gap: 12px;
+  }
+}
+
+/* ============================================================================
+   Dark Mode
+   ============================================================================ */
+
+@media (prefers-color-scheme: dark) {
+  .rule-builder-header h2 {
+    color: #f9fafb;
+  }
+  
+  .builder-section {
+    background: #1f2937;
+    border-color: #374151;
+  }
+  
+  .builder-section h3 {
+    color: #f9fafb;
+  }
+  
+  .form-group label {
+    color: #d1d5db;
+  }
+  
+  .form-group input,
+  .form-group textarea {
+    background: #111827;
+    border-color: #4b5563;
+    color: #f9fafb;
+  }
+  
+  .form-group input:focus,
+  .form-group textarea:focus {
+    border-color: #6366f1;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+  }
+  
+  .condition-item {
+    background: #111827;
+  }
+  
+  .condition-item select,
+  .condition-item input {
+    background: #1f2937;
+    border-color: #4b5563;
+    color: #f9fafb;
+  }
+  
+  .action-item {
+    background: rgba(16, 185, 129, 0.1);
+  }
+  
+  .action-item select,
+  .action-item input {
+    background: #1f2937;
+    border-color: #4b5563;
+    color: #f9fafb;
+  }
+  
+  .btn-small {
+    background: #374151;
+    color: #d1d5db;
+  }
+  
+  .btn-small:hover {
+    background: #4b5563;
+  }
+  
+  .btn-icon {
+    color: #9ca3af;
+  }
+  
+  .btn-icon:hover {
+    background: #374151;
+    color: #d1d5db;
+  }
+  
+  .btn-icon-danger:hover {
+    background: rgba(239, 68, 68, 0.1);
+  }
+  
+  .rule-card {
+    background: #1f2937;
+    border-color: #374151;
+  }
+  
+  .rule-card:hover {
+    border-color: #4b5563;
+  }
+  
+  .rule-title h3 {
+    color: #f9fafb;
+  }
+  
+  .rule-description {
+    color: #9ca3af;
+  }
+  
+  .rule-summary {
+    border-color: #374151;
+  }
+  
+  .summary-section strong {
+    color: #9ca3af;
+  }
+  
+  .summary-section span {
+    color: #f9fafb;
+  }
+  
+  .rules-empty {
+    background: #1f2937;
+    border-color: #374151;
+  }
+  
+  .empty-icon {
+    color: #4b5563;
+  }
+  
+  .rules-empty h3 {
+    color: #f9fafb;
+  }
+  
+  .rules-empty p {
+    color: #9ca3af;
+  }
+}

@@ -1,9 +1,15 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { API, IS_DEMO_BUILD } from "../lib/config";
 import { t, dirFor, type Locale } from "../i18n/dict";
 import { useLocale } from "../hooks/useLang";
 import { LOGO_SRC, LOGO_ALT } from "../lib/logo";
+import { VoiceInput } from "../components/VoiceInput";
+import { SuggestedQuestions } from "../components/SuggestedQuestions";
+import { Button } from "../components/ui/Button";
+import { Card } from "../components/ui/Card";
+import { Input } from "../components/ui/Input";
+import styles from "./page.module.css";
 
 const EXAMPLES: Record<Locale, string[]> = {
   fr: ["Quelles sont les étapes de la dépense publique ?", "ما هي مهام الخزينة العامة للمملكة؟", "What are the stages of public expenditure?", "¿Cuáles son las etapas del gasto público?"],
@@ -22,10 +28,26 @@ export default function Home() {
   const [copied, setCopied] = useState(false);
   const [history, setHistory] = useState<any[]>([]); const [uploadState, setUploadState] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
 
   async function loadHistory(tok: string) {
     try { const r = await fetch(API + "/api/v1/conversations", { headers: { Authorization: "Bearer " + tok } }); if (r.ok) setHistory(await r.json()); } catch {}
   }
+  
+  async function loadSuggestions() {
+    if (!token) return;
+    try {
+      const r = await fetch(API + `/api/suggestions?language=${locale}&limit=6`, { headers: { Authorization: "Bearer " + token } });
+      if (r.ok) {
+        const data = await r.json();
+        setSuggestions(data.suggestions || []);
+      }
+    } catch {}
+  }
+
+  useEffect(() => {
+    if (token && !out) loadSuggestions();
+  }, [token, out, locale]);
   async function doUpload() {
     if (!file || !token) return; setUploadState("…");
     const fd = new FormData(); fd.append("file", file);
@@ -53,64 +75,320 @@ export default function Home() {
   function copyAnswer() { if (out?.answer) { navigator.clipboard.writeText(out.answer); setCopied(true); setTimeout(() => setCopied(false), 1500); } }
 
   return (
-    <div dir={dirFor(locale)}>
-      <header>
-        <div className="row-spread">
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
-            <img src={LOGO_SRC} alt={LOGO_ALT} width={36} height={36} style={{ borderRadius: 8 }} />
-            <h1 style={{ margin: 0 }}>{t(locale, "chatTitle")}</h1>
-          </span>
-          <label>{t(locale, "language")}{" "}<select aria-label={t(locale, "language")} value={locale} onChange={e => change(e.target.value as Locale)}>
-            <option value="fr">Français</option><option value="ar">العربية</option><option value="en">English</option><option value="es">Español</option>
-          </select></label>
+    <div dir={dirFor(locale)} className={styles.container}>
+      {/* Language Selector */}
+      <div className={styles.languageSelector}>
+        <label htmlFor="lang-select">{t(locale, "language")}</label>
+        <select 
+          id="lang-select"
+          aria-label={t(locale, "language")} 
+          value={locale} 
+          onChange={e => change(e.target.value as Locale)}
+        >
+          <option value="fr">Français</option>
+          <option value="ar">العربية</option>
+          <option value="en">English</option>
+          <option value="es">Español</option>
+        </select>
+      </div>
+
+      {/* Hero Section */}
+      <header className={styles.hero}>
+        <div className={styles.heroContent}>
+          <div className={styles.logoWrapper}>
+            <img src={LOGO_SRC} alt={LOGO_ALT} className={styles.logo} />
+            <h1 className={styles.heroTitle}>{t(locale, "chatTitle")}</h1>
+          </div>
+          <p className={styles.heroTagline}>{t(locale, "tagline")}</p>
+          {IS_DEMO_BUILD && (
+            <span className={styles.demoBadge}>
+              {t(locale, "demoBadge")}
+            </span>
+          )}
         </div>
-        <p style={{ color: "var(--muted)" }}>{t(locale, "tagline")}</p>
-        <span className="badge badge-demo">{t(locale, "demoBadge")}</span>
       </header>
 
+      {/* Login Section */}
       {!token ? (
-        <section className="card" style={{ marginTop: 20 }}>
-          <label htmlFor="email">Email</label>
-          <input id="email" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} />
-          <label htmlFor="pw" style={{ marginTop: 8 }}>{t(locale, "question") === "Question" ? "Password" : "Mot de passe"}</label>
-          <input id="pw" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} />
-          <button className="btn-primary" style={{ marginTop: 12 }} onClick={doLogin}>{t(locale, "login")}</button>
-          {IS_DEMO_BUILD && <p style={{ fontSize: 13, color: "var(--muted)" }}>Demo build: prefill via env-supported demo accounts in docs.</p>}
-          {error && <p role="alert">{error}</p>}
-        </section>
+        <div className={styles.loginSection}>
+          <Card variant="elevated" padding="lg">
+            <Card.Header>
+              <Card.Title>Sign In</Card.Title>
+              <Card.Description>Access your FinanceAI account</Card.Description>
+            </Card.Header>
+            <Card.Content>
+              <form onSubmit={(e) => { e.preventDefault(); doLogin(); }}>
+                <div className={styles.formGroup}>
+                  <Input
+                    id="email"
+                    type="email"
+                    label="Email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    autoComplete="email"
+                    required
+                  />
+                </div>
+                <div className={styles.formGroup}>
+                  <Input
+                    id="pw"
+                    type="password"
+                    label={locale === "fr" ? "Mot de passe" : "Password"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    autoComplete="current-password"
+                    required
+                  />
+                </div>
+                <Button 
+                  type="submit" 
+                  variant="primary" 
+                  size="lg" 
+                  fullWidth
+                  disabled={!email || !password}
+                >
+                  {t(locale, "login")}
+                </Button>
+                {IS_DEMO_BUILD && (
+                  <div className={styles.demoHint}>
+                    💡 Demo build: prefill via env-supported demo accounts in docs.
+                  </div>
+                )}
+              </form>
+            </Card.Content>
+          </Card>
+          {error && (
+            <div className={styles.errorMessage} role="alert">
+              {error}
+            </div>
+          )}
+        </div>
       ) : (
-        <section className="card" style={{ marginTop: 20 }} aria-label="Settings">
-          <label>{t(locale, "retrieval")} <select value={mode} onChange={e => setMode(e.target.value)} aria-label={t(locale, "retrieval")}><option value="hybrid">Hybrid</option><option value="semantic">Semantic</option><option value="lexical">Lexical</option></select></label>
-          <label style={{ marginTop: 8 }}>{t(locale, "generation")} <select value={llmMode} onChange={e => setLlmMode(e.target.value)} aria-label={t(locale, "generation")}><option value="extractive">{t(locale, "extractive")}</option><option value="llm">{t(locale, "llm")}</option></select></label>
-          <label><input type="checkbox" checked={rerank} onChange={e => setRerank(e.target.checked)} style={{ width: "auto" }} /> {t(locale, "rerank")}</label>
-        </section>
-      )}
+        <>
+          {/* Settings Section */}
+          <Card variant="outlined" padding="md">
+            <Card.Header>
+              <Card.Title>Query Settings</Card.Title>
+              <Card.Description>Configure retrieval and generation modes</Card.Description>
+            </Card.Header>
+            <Card.Content>
+              <div className={styles.settingsGrid}>
+                <div className={styles.settingItem}>
+                  <label htmlFor="retrieval-mode">{t(locale, "retrieval")}</label>
+                  <select 
+                    id="retrieval-mode"
+                    value={mode} 
+                    onChange={e => setMode(e.target.value)} 
+                    aria-label={t(locale, "retrieval")}
+                  >
+                    <option value="hybrid">Hybrid</option>
+                    <option value="semantic">Semantic</option>
+                    <option value="lexical">Lexical</option>
+                  </select>
+                </div>
+                <div className={styles.settingItem}>
+                  <label htmlFor="llm-mode">{t(locale, "generation")}</label>
+                  <select 
+                    id="llm-mode"
+                    value={llmMode} 
+                    onChange={e => setLlmMode(e.target.value)} 
+                    aria-label={t(locale, "generation")}
+                  >
+                    <option value="extractive">{t(locale, "extractive")}</option>
+                    <option value="llm">{t(locale, "llm")}</option>
+                  </select>
+                </div>
+                <div className={styles.settingItem}>
+                  <label className={styles.checkboxLabel}>
+                    <input 
+                      type="checkbox" 
+                      checked={rerank} 
+                      onChange={e => setRerank(e.target.checked)} 
+                    />
+                    {t(locale, "rerank")}
+                  </label>
+                </div>
+              </div>
+            </Card.Content>
+          </Card>
 
-      <form onSubmit={e => { e.preventDefault(); ask(); }} style={{ marginTop: 16 }}>
-        <label htmlFor="q">{t(locale, "question")}</label>
-        <input id="q" value={q} onChange={e => setQ(e.target.value)} placeholder="Posez votre question / اسأل سؤالك" autoFocus disabled={!token} />
-        <button className="btn-primary" type="submit" disabled={loading || !token} style={{ marginTop: 10 }} aria-disabled={loading || !token}>{loading ? t(locale, "searching") : t(locale, "ask")}</button>
-      </form>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
-        {EXAMPLES[locale].map(ex => <button key={ex} className="btn-ghost" onClick={() => ask(ex)} disabled={!token}>{ex}</button>)}
-      </div>
-      {error && <p role="alert" style={{ color: "var(--red)" }}>{error}</p>}
-      {loading && <div className="skeleton" aria-live="polite" style={{ marginTop: 12 }}><div /><div /></div>}
-      {history.length > 0 && <section className="card" style={{ marginTop: 20 }} aria-label="History"><h3>{t(locale, "history")}</h3><ul>{history.slice(0, 10).map((h: any) => <li key={h.id}>{h.title}</li>)}</ul></section>}
-      <form onSubmit={e => { e.preventDefault(); doUpload(); }} className="card" style={{ marginTop: 20 }}>
-        <label htmlFor="up">{t(locale, "upload")}</label>
-        <input id="up" type="file" accept=".pdf,.txt,.md,.docx,.csv" onChange={e => setFile(e.target.files?.[0] ?? null)} />
-        <button className="btn-primary" type="submit" disabled={!file || !token} style={{ marginTop: 8 }}>{t(locale, "upload")}</button>
-        <span aria-live="polite" style={{ marginInlineStart: 8 }}>{uploadState}</span>
-      </form>
+          {/* Query Section */}
+          <div className={styles.querySection}>
+            <Card variant="elevated" padding="lg">
+              <form onSubmit={e => { e.preventDefault(); ask(); }} className={styles.queryForm}>
+                <div className={styles.inputGroup}>
+                  <div className={styles.inputWrapper}>
+                    <Input
+                      id="q"
+                      label={t(locale, "question")}
+                      value={q}
+                      onChange={e => setQ(e.target.value)}
+                      placeholder="Posez votre question / اسأل سؤالك"
+                      disabled={!token}
+                      autoFocus
+                    />
+                  </div>
+                  <VoiceInput 
+                    onTranscript={(text) => setQ(text)} 
+                    language={locale === "ar" ? "ar-MA" : locale === "es" ? "es-ES" : locale === "en" ? "en-US" : "fr-FR"}
+                    disabled={!token}
+                  />
+                </div>
+                <Button 
+                  type="submit" 
+                  variant="primary" 
+                  size="lg"
+                  disabled={loading || !token}
+                  loading={loading}
+                  fullWidth
+                >
+                  {loading ? t(locale, "searching") : t(locale, "ask")}
+                </Button>
+              </form>
+            </Card>
+          </div>
+          
+          {/* Suggested Questions */}
+          {!out && token && suggestions.length > 0 && (
+            <SuggestedQuestions
+              questions={suggestions}
+              onSelect={(question) => ask(question)}
+              locale={locale}
+            />
+          )}
+          
+          {/* Example Questions */}
+          {!out && token && suggestions.length === 0 && (
+            <div className={styles.examplesGrid}>
+              {EXAMPLES[locale].map(ex => (
+                <Button 
+                  key={ex} 
+                  variant="ghost" 
+                  onClick={() => ask(ex)} 
+                  disabled={!token}
+                >
+                  {ex}
+                </Button>
+              ))}
+            </div>
+          )}
+          
+          {/* Error Message */}
+          {error && (
+            <div className={styles.errorMessage} role="alert">
+              {error}
+            </div>
+          )}
+          
+          {/* Loading State */}
+          {loading && (
+            <div className={styles.skeleton} aria-live="polite">
+              <div className={styles.skeletonLine} />
+              <div className={styles.skeletonLine} />
+              <div className={styles.skeletonLine} />
+            </div>
+          )}
+          
+          {/* History */}
+          {history.length > 0 && (
+            <Card variant="outlined" padding="md">
+              <Card.Header>
+                <Card.Title>{t(locale, "history")}</Card.Title>
+              </Card.Header>
+              <Card.Content>
+                <ul className={styles.historyList}>
+                  {history.slice(0, 10).map((h: any) => (
+                    <li key={h.id} className={styles.historyItem}>
+                      {h.title}
+                    </li>
+                  ))}
+                </ul>
+              </Card.Content>
+            </Card>
+          )}
+          
+          {/* Upload Section */}
+          <Card variant="outlined" padding="md">
+            <Card.Header>
+              <Card.Title>{t(locale, "upload")}</Card.Title>
+              <Card.Description>Upload PDF, TXT, MD, DOCX, or CSV files</Card.Description>
+            </Card.Header>
+            <Card.Content>
+              <form onSubmit={e => { e.preventDefault(); doUpload(); }} className={styles.uploadForm}>
+                <Input
+                  id="up"
+                  type="file"
+                  accept=".pdf,.txt,.md,.docx,.csv"
+                  onChange={e => setFile(e.target.files?.[0] ?? null)}
+                />
+                <Button 
+                  type="submit" 
+                  variant="primary"
+                  disabled={!file || !token}
+                >
+                  {t(locale, "upload")}
+                </Button>
+                {uploadState && (
+                  <div className={styles.uploadStatus} aria-live="polite">
+                    {uploadState}
+                  </div>
+                )}
+              </form>
+            </Card.Content>
+          </Card>
+        </>
+      )}
+      {/* Answer Section */}
       {out && (
-        <section className="card" style={{ marginTop: 20 }} aria-live="polite">
-          <div className="row-spread"><button className="btn-ghost" onClick={copyAnswer} aria-label={t(locale, "copy")}>{copied ? "✓" : t(locale, "copy")}</button></div>
-          <p style={{ whiteSpace: "pre-wrap", lineHeight: 1.6 }}>{out.answer}</p>
-          <p><span className="badge badge-ok">{t(locale, "relevance")} {out.confidence}</span> {out.abstained && <span className="badge badge-warn">{t(locale, "abstention")}</span>} {out.limitations?.join("; ")}</p>
-          <h3>{t(locale, "evidence")}</h3>
-          <ol>{out.citations?.map((c: any, i: number) => <li key={i} style={{ marginBottom: 12 }}><a href={API + "/api/v1/documents/" + c.document_id + "/pages/" + c.page_number}>[{i + 1}] {c.document_title} — p.{c.page_number}</a><blockquote style={{ background: "var(--bg)", padding: 10, borderRadius: 8 }}>{c.quoted_evidence}</blockquote></li>)}</ol>
-        </section>
+        <Card variant="elevated" padding="lg">
+          <div className={styles.answerHeader}>
+            <h2>Answer</h2>
+            <Button 
+              variant="ghost" 
+              size="sm"
+              onClick={copyAnswer} 
+              aria-label={t(locale, "copy")}
+            >
+              {copied ? "✓ Copied" : t(locale, "copy")}
+            </Button>
+          </div>
+          <Card.Content>
+            <p className={styles.answerText}>{out.answer}</p>
+            <div className={styles.metadataRow}>
+              <span className={`${styles.badge} ${styles.badgeSuccess}`}>
+                {t(locale, "relevance")} {out.confidence}
+              </span>
+              {out.abstained && (
+                <span className={`${styles.badge} ${styles.badgeWarning}`}>
+                  {t(locale, "abstention")}
+                </span>
+              )}
+              {out.limitations && (
+                <span className={styles.badge}>
+                  {out.limitations.join("; ")}
+                </span>
+              )}
+            </div>
+            <h3>{t(locale, "evidence")}</h3>
+            <ol className={styles.citationsList}>
+              {out.citations?.map((c: any, i: number) => (
+                <li key={i} className={styles.citationItem}>
+                  <a 
+                    href={API + "/api/v1/documents/" + c.document_id + "/pages/" + c.page_number}
+                    className={styles.citationLink}
+                  >
+                    {c.document_title} — p.{c.page_number}
+                  </a>
+                  <blockquote className={styles.citationQuote}>
+                    {c.quoted_evidence}
+                  </blockquote>
+                </li>
+              ))}
+            </ol>
+          </Card.Content>
+        </Card>
       )}
       <ProjectInfo locale={locale} />
     </div>
@@ -125,17 +403,38 @@ function ProjectInfo({ locale }: { locale: Locale }) {
     es: { title: "Sobre el proyecto", p: "FinanceAI es un proyecto de demostración independiente — una plataforma RAG multilingüe y fundamentada en evidencia para documentación de finanzas públicas.", stats: [["RAG híbrido", "denso + FTS fusionados (RRF)"], ["94,6 %", "evaluación sintética (56 casos)"], ["21/21", "verificaciones de staging"], ["4 idiomas", "FR · AR (RTL) · EN · ES"]], how: [["1. Ingesta", "PDF/TXT analizados e indexados"], ["2. Recuperación híbrida", "vectores + texto completo"], ["3. Respuesta", "citada o abstención"]], cta: "Explorar funciones" },
   } as Record<Locale, any>;
   const d = L[locale] ?? L.en;
-  return (<div style={{ marginTop: 36 }}>
-    <section className="card">
-      <h2 style={{ marginTop: 0 }}>{d.title}</h2>
-      <p style={{ color: "var(--muted)" }}>{d.p}</p>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10, marginTop: 12 }}>
-        {d.stats.map(([v, k]: string[]) => <div key={k} style={{ background: "var(--bg)", borderRadius: 10, padding: 12 }}><strong>{v}</strong><div style={{ fontSize: 13, color: "var(--muted)" }}>{k}</div></div>)}
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 10, marginTop: 16 }}>
-        {d.how.map(([a, b]: string[]) => <div key={a} className="card"><strong>{a}</strong><p style={{ color: "var(--muted)", margin: "6px 0 0" }}>{b}</p></div>)}
-      </div>
-      <div style={{ marginTop: 16 }}><a className="btn-primary" href="/features">{d.cta}</a></div>
-    </section>
-  </div>);
+  
+  return (
+    <div className={styles.projectInfo}>
+      <Card variant="glass" padding="xl">
+        <Card.Header>
+          <Card.Title>{d.title}</Card.Title>
+          <Card.Description>{d.p}</Card.Description>
+        </Card.Header>
+        <Card.Content>
+          <div className={styles.statsGrid}>
+            {d.stats.map(([value, label]: string[]) => (
+              <div key={label} className={styles.statCard}>
+                <div className={styles.statValue}>{value}</div>
+                <div className={styles.statLabel}>{label}</div>
+              </div>
+            ))}
+          </div>
+          <div className={styles.howItWorksGrid}>
+            {d.how.map(([title, desc]: string[]) => (
+              <div key={title} className={styles.stepCard}>
+                <div className={styles.stepTitle}>{title}</div>
+                <p className={styles.stepDescription}>{desc}</p>
+              </div>
+            ))}
+          </div>
+        </Card.Content>
+        <Card.Footer>
+          <Button variant="primary" size="lg" href="/features">
+            {d.cta}
+          </Button>
+        </Card.Footer>
+      </Card>
+    </div>
+  );
 }

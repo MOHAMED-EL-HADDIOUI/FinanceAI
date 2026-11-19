@@ -1,0 +1,118 @@
+/* SwipeNavigation.css */
+
+.swipe-navigation {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  touch-action: pan-y pinch-zoom;
+}
+
+.swipe-navigation-container {
+  display: flex;
+  height: 100%;
+  will-change: transform;
+}
+
+.swipe-navigation-page {
+  flex-shrink: 0;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.swipe-navigation-page:not(.active) {
+  pointer-events: none;
+}
+
+/* Page Indicators */
+.swipe-navigation-indicators {
+  position: fixed;
+  bottom: 80px; /* Above bottom tab bar */
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  padding: 8px 16px;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(10px);
+  border-radius: 20px;
+  z-index: 10;
+}
+
+.swipe-navigation-indicator {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.5);
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  touch-action: manipulation;
+}
+
+.swipe-navigation-indicator.active {
+  width: 24px;
+  border-radius: 4px;
+  background: #ffffff;
+}
+
+.swipe-navigation-indicator:hover {
+  background: rgba(255, 255, 255, 0.8);
+}
+
+/* Dark Mode */
+@media (prefers-color-scheme: dark) {
+  .swipe-navigation-indicators {
+    background: rgba(26, 32, 44, 0.8);
+  }
+
+  .swipe-navigation-indicator {
+    background: rgba(160, 174, 192, 0.5);
+  }
+
+  .swipe-navigation-indicator.active {
+    background: #e2e8f0;
+  }
+
+  .swipe-navigation-indicator:hover {
+    background: rgba(160, 174, 192, 0.8);
+  }
+}
+
+/* Without bottom tab bar */
+.swipe-navigation.no-bottom-bar .swipe-navigation-indicators {
+  bottom: 24px;
+}
+
+/* Accessibility */
+.swipe-navigation-indicator:focus {
+  outline: 2px solid #0366d6;
+  outline-offset: 2px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .swipe-navigation-indicator:focus {
+    outline-color: #3b82f6;
+  }
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .swipe-navigation-container {
+    transition: none !important;
+  }
+
+  .swipe-navigation-indicator {
+    transition: none;
+  }
+}
+
+/* Desktop - hide indicators */
+@media (min-width: 1024px) {
+  .swipe-navigation-indicators {
+    display: none;
+  }
+}

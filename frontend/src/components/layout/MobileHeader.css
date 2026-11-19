@@ -1,0 +1,121 @@
+/* MobileHeader.css */
+
+.mobile-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 56px;
+  background: #ffffff;
+  border-bottom: 1px solid #e1e4e8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px;
+  z-index: 900;
+  /* Safe area support */
+  padding-top: env(safe-area-inset-top, 0);
+  padding-left: max(8px, env(safe-area-inset-left, 0));
+  padding-right: max(8px, env(safe-area-inset-right, 0));
+}
+
+/* Header Sections */
+.mobile-header-left,
+.mobile-header-right {
+  display: flex;
+  align-items: center;
+  min-width: 48px;
+}
+
+.mobile-header-center {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 0 8px;
+}
+
+/* Title */
+.mobile-header-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: #24292e;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+}
+
+/* Header Button */
+.mobile-header-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 10px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  color: #24292e;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--duration-fast, 150ms) ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-header-btn:active {
+  background: #f6f8fa;
+  transform: scale(0.95);
+}
+
+.mobile-header-btn svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* Elevated Header (with shadow when scrolled) */
+.mobile-header.elevated {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+/* Dark Mode */
+@media (prefers-color-scheme: dark) {
+  .mobile-header {
+    background: #1a202c;
+    border-bottom-color: #2d3748;
+  }
+
+  .mobile-header-title {
+    color: #e2e8f0;
+  }
+
+  .mobile-header-btn {
+    color: #e2e8f0;
+  }
+
+  .mobile-header-btn:active {
+    background: #2d3748;
+  }
+}
+
+/* Accessibility */
+.mobile-header-btn:focus {
+  outline: 2px solid #0366d6;
+  outline-offset: 2px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .mobile-header-btn:focus {
+    outline-color: #3b82f6;
+  }
+}
+
+/* Hide on desktop */
+@media (min-width: 1024px) {
+  .mobile-header {
+    display: none;
+  }
+}

@@ -49,6 +49,26 @@ def diagnostics(u=Depends(require_role("ADMIN"))):
     from app.diagnostics import run_diagnostics
     return run_diagnostics()
 
+
+@router.get("/api/suggestions")
+def get_suggestions_endpoint(
+    language: str = "fr",
+    limit: int = 5,
+    db: Session = Depends(get_db),
+    user = Depends(current_user)
+):
+    """Get suggested questions for the user."""
+    from app.features.suggestions import get_suggestions as get_suggestions_func
+    
+    suggestions = get_suggestions_func(
+        db=db,
+        language=language,
+        limit=limit,
+        user_id=str(user.id) if user else None
+    )
+    
+    return {"suggestions": suggestions, "language": language}
+
 @router.get("/api/v1/admin/embeddings/info")
 def emb_info_v3(db: Session = Depends(get_db), u=Depends(require_role("ADMIN", "DOCUMENT_MANAGER"))):
     info = embedding_info(); info["loaded"] = True; info["inference"] = "hash deterministic" if info.get("provider") == "hash" else "sentence-transformers"
