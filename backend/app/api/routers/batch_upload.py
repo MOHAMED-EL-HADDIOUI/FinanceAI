@@ -58,82 +58,88 @@ async def create_batch_upload(
             detail=f"Too many files. Maximum {MAX_BATCH_SIZE} files per batch"
         )
     
-    # Create batch record
-    batch = UploadBatch(
-        user_id=current_user.id,
-        total_files=len(files),
-        status=BatchStatus.QUEUED,
-        metadata={
-            "upload_method": "api",
-            "client_timestamp": datetime.utcnow().isoformat()
-        }
-    )
-    db.add(batch)
-    db.flush()
-    
-    # Create upload directory for this batch
-    batch_dir = os.path.join(UPLOAD_DIR, str(batch.id))
-    os.makedirs(batch_dir, exist_ok=True)
-    
-    uploaded_items = []
-    
-    # Process each file
-    for file in files:
-        try:
-            # Validate file extension
-            filename = file.filename.lower()
-            file_ext = os.path.splitext(filename)[1]
-            if file_ext not in ALLOWED_EXTENSIONS:
-                raise ValueError(f"File type {file_ext} not allowed")
-            
-            # Read file to check size
-            content = await file.read()
-            file_size = len(content)
-            
-            if file_size > MAX_FILE_SIZE:
-                raise ValueError(f"File too large: {file_size / 1024 / 1024:.1f}MB (max {MAX_FILE_SIZE / 1024 / 1024}MB)")
-            
-            # Generate unique filename
-            unique_filename = f"{uuid.uuid4()}{file_ext}"
-            file_path = os.path.join(batch_dir, unique_filename)
-            
-            # Save file
-            with open(file_path, "wb") as f:
-                f.write(content)
-            
-            # Create batch item record
-            item = UploadBatchItem(
-                batch_id=batch.id,
-                filename=file_path,
-                original_filename=file.filename,
-                file_size=file_size,
-                mime_type=file.content_type,
-                status=BatchItemStatus.PENDING
+    # ATOMIC TRANSACTION: Create batch + all items
+    try:
+        with db.begin_nested():
+            # Create batch record
+            batch = UploadBatch(
+                user_id=current_user.id,
+                total_files=len(files),
+                status=BatchStatus.QUEUED,
+                metadata={
+                    "upload_method": "api",
+                    "client_timestamp": datetime.utcnow().isoformat()
+                }
             )
-            db.add(item)
-            db.flush()
+            db.add(batch)
+            db.flush()  # Get batch.id
             
-            uploaded_items.append({
-                "id": str(item.id),
-                "original_filename": file.filename,
-                "file_size": file_size,
-                "status": "pending"
-            })
+            # Create upload directory for this batch
+            batch_dir = os.path.join(UPLOAD_DIR, str(batch.id))
+            os.makedirs(batch_dir, exist_ok=True)
             
-        except ValueError as e:
-            # Skip this file and continue
-            skipped_item = UploadBatchItem(
-                batch_id=batch.id,
-                filename="",
-                original_filename=file.filename,
-                file_size=0,
-                status=BatchItemStatus.SKIPPED,
-                error_message=str(e)
-            )
-            db.add(skipped_item)
-            batch.skipped_files += 1
-    
-    db.commit()
+            uploaded_items = []
+            
+            # Process each file
+            for file in files:
+                try:
+                    # Validate file extension
+                    filename = file.filename.lower()
+                    file_ext = os.path.splitext(filename)[1]
+                    if file_ext not in ALLOWED_EXTENSIONS:
+                        raise ValueError(f"File type {file_ext} not allowed")
+                    
+                    # Read file to check size
+                    content = await file.read()
+                    file_size = len(content)
+                    
+                    if file_size > MAX_FILE_SIZE:
+                        raise ValueError(f"File too large: {file_size / 1024 / 1024:.1f}MB (max {MAX_FILE_SIZE / 1024 / 1024}MB)")
+                    
+                    # Generate unique filename
+                    unique_filename = f"{uuid.uuid4()}{file_ext}"
+                    file_path = os.path.join(batch_dir, unique_filename)
+                    
+                    # Save file
+                    with open(file_path, "wb") as f:
+                        f.write(content)
+                    
+                    # Create batch item record
+                    item = UploadBatchItem(
+                        batch_id=batch.id,
+                        filename=file_path,
+                        original_filename=file.filename,
+                        file_size=file_size,
+                        mime_type=file.content_type,
+                        status=BatchItemStatus.PENDING
+                    )
+                    db.add(item)
+                    db.flush()
+                    
+                    uploaded_items.append({
+                        "id": str(item.id),
+                        "original_filename": file.filename,
+                        "file_size": file_size,
+                        "status": "pending"
+                    })
+                    
+                except ValueError as e:
+                    # Skip this file and continue
+                    skipped_item = UploadBatchItem(
+                        batch_id=batch.id,
+                        filename="",
+                        original_filename=file.filename,
+                        file_size=0,
+                        status=BatchItemStatus.SKIPPED,
+                        error_message=str(e)
+                    )
+                    db.add(skipped_item)
+                    batch.skipped_files += 1
+        
+        db.commit()  # Single commit for batch + all items
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(500, f"Batch creation failed: {str(e)[:200]}") from e
     
     # Trigger async processing
     task = process_batch_upload.apply_async(

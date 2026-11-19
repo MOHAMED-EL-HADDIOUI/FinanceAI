@@ -61,14 +61,28 @@ async def upload(file: UploadFile = File(...), title: str = "", category: str = 
         raise HTTPException(400, f"Extraction failed: {e}") from e
     if not text.strip():
         raise HTTPException(400, "Empty or scanned document: no extractable text (OCR not configured)")
-    doc = Document(title=title or file.filename, category=category, language=detect_lang(text), content=text,
-                   checksum=checksum, lifecycle_status="draft", processing_status="pending", uploaded_by=u.email)
-    db.add(doc); db.flush()
-    job = IngestionJob(document_id=str(doc.id)); db.add(job); db.commit()
-    # Execute job inline in demo (production runs outbox worker); idempotent via run_job
-    run_job(db, job)
-    record_activity(db, u.id, u.role, "document.uploaded", "DOCUMENT", "UPLOAD", "document", doc.id)
-    record_audit(db, u.id, u.role, "DOCUMENT_UPLOAD", "document", doc.id); db.commit()
+    # ATOMIC TRANSACTION: Document creation + ingestion job + audit trail
+    try:
+        with db.begin_nested():  # Savepoint for nested transaction
+            doc = Document(title=title or file.filename, category=category, language=detect_lang(text), content=text,
+                           checksum=checksum, lifecycle_status="draft", processing_status="pending", uploaded_by=u.email)
+            db.add(doc)
+            db.flush()  # Get doc.id without committing
+            
+            job = IngestionJob(document_id=str(doc.id))
+            db.add(job)
+            
+            record_activity(db, u.id, u.role, "document.uploaded", "DOCUMENT", "UPLOAD", "document", doc.id)
+            record_audit(db, u.id, u.role, "DOCUMENT_UPLOAD", "document", doc.id)
+        
+        db.commit()  # Single commit for all operations
+        
+        # Execute job inline in demo (production runs outbox worker); idempotent via run_job
+        # Job execution happens AFTER commit so failures don't rollback document creation
+        run_job(db, job)
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(500, f"Document creation failed: {str(e)[:200]}") from e
     return {"id": str(doc.id), "title": doc.title, "chunks": len(doc.chunks or []), "processing_status": doc.processing_status, "job_id": job.id}
 
 @router.get("/api/v1/documents/{doc_id}/pages/{page}")
@@ -87,9 +101,18 @@ def delete_doc(doc_id: str, db: Session = Depends(get_db), u=Depends(require_rol
     doc = db.get(Document, doc_id)
     if not doc:
         raise HTTPException(404)
-    db.delete(doc)
-    from app.models import AuditLog
-    db.add(AuditLog(user_id=str(u.id), action="delete_document", detail=doc_id)); db.commit()
+    
+    # ATOMIC: Delete + audit log
+    try:
+        with db.begin_nested():
+            db.delete(doc)
+            from app.models import AuditLog
+            db.add(AuditLog(user_id=str(u.id), action="delete_document", detail=doc_id))
+        db.commit()
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(500, f"Delete failed: {str(e)[:200]}") from e
+    
     return {"deleted": True}
 
 @router.get("/api/v1/documents/{doc_id}/ingestion-status")
