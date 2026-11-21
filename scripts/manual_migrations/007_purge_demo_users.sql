@@ -4,8 +4,8 @@
 -- 1. Revoke all active user sessions for demo users
 UPDATE user_sessions
 SET status = 'revoked', revoked_at = now()
-WHERE user_id IN (
-    SELECT id FROM users WHERE email IN (
+WHERE user_id::text IN (
+    SELECT id::text FROM users WHERE email IN (
         'admin@financeai.demo',
         'manager@financeai.demo',
         'reviewer@financeai.demo',

@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { API, IS_DEMO_BUILD } from "../lib/config";
 import { t, dirFor, type Locale } from "../i18n/dict";
 import { useLocale } from "../hooks/useLang";
@@ -430,9 +431,11 @@ function ProjectInfo({ locale }: { locale: Locale }) {
           </div>
         </Card.Content>
         <Card.Footer>
-          <Button variant="primary" size="lg" href="/features">
-            {d.cta}
-          </Button>
+          <Link href="/features">
+            <Button variant="primary" size="lg">
+              {d.cta}
+            </Button>
+          </Link>
         </Card.Footer>
       </Card>
     </div>

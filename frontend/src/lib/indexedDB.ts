@@ -81,7 +81,7 @@ class IndexedDBManager {
     }
     
     this.initPromise = new Promise((resolve, reject) => {
-      const request = indexedDB.open(DB_NAME, DB_VERSION);
+      const request = window.indexedDB.open(DB_NAME, DB_VERSION);
       
       request.onerror = () => {
         console.error('[IndexedDB] Failed to open:', request.error);

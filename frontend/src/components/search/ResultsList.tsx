@@ -1,6 +1,7 @@
 import React from 'react';
 import { FileText, Calendar, Globe, Star, ExternalLink } from 'lucide-react';
 import type { SearchResult } from '../../hooks/useSearch';
+import { SafeHighlight } from './SafeHighlight';
 
 interface ResultsListProps {
   results: SearchResult[];
@@ -65,7 +66,7 @@ export const ResultsList: React.FC<ResultsListProps> = ({
                 </span>
                 <span className="flex items-center gap-1">
                   <Globe className="h-4 w-4" />
-                  {result.language.toUpperCase()}
+                  {(result.language || 'en').toUpperCase()}
                 </span>
                 <span className="flex items-center gap-1">
                   <Calendar className="h-4 w-4" />
@@ -94,8 +95,9 @@ export const ResultsList: React.FC<ResultsListProps> = ({
                 <div
                   key={index}
                   className="text-sm text-gray-600 dark:text-gray-400 bg-yellow-50 dark:bg-yellow-900/20 px-3 py-2 rounded"
-                  dangerouslySetInnerHTML={{ __html: highlight }}
-                />
+                >
+                  <SafeHighlight text={highlight} />
+                </div>
               ))}
             </div>
           )}

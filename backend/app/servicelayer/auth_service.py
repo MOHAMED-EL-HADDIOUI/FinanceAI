@@ -1,6 +1,7 @@
 """Auth service: login with lockout, refresh rotation + reuse detection, logout-all."""
 import datetime
 import hashlib
+import re
 
 from fastapi import HTTPException, Response
 
@@ -14,6 +15,9 @@ from app.core.security import (
     verify_pw,
 )
 from app.models import User, UserSession
+from app.monitoring.prometheus import AUTH_FAILURES
+
+_TENANT_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,48}$")
 
 
 def _hash_token(t: str) -> str:
@@ -22,19 +26,24 @@ def _hash_token(t: str) -> str:
 def login(db, email: str, password: str, response: Response):
     u = db.query(User).filter(User.email == email).first()
     if u and (u.password_hash and u.password_hash.startswith("!")):
+        AUTH_FAILURES.labels(reason="deactivated").inc()
         raise HTTPException(401, "Invalid credentials")
     if u and is_locked(getattr(u, "locked_until", None)):
+        AUTH_FAILURES.labels(reason="locked").inc()
         raise HTTPException(401, "Invalid credentials")
     if not u or not verify_pw(password, u.password_hash):
+        AUTH_FAILURES.labels(reason="invalid_credentials").inc()
         if u and hasattr(u, "failed_attempts"):
             u.failed_attempts = (getattr(u, "failed_attempts", 0) or 0) + 1
             u.locked_until = next_lockout(u.failed_attempts)
             db.add(u)
-        record_activity(db, "", "", "auth.login_failed", "SECURITY", "LOGIN_FAILED", outcome="FAILURE")
+        tid = getattr(u, "tenant_id", "default") or "default" if u else "default"
+        record_activity(db, "", "", "auth.login_failed", "SECURITY", "LOGIN_FAILED", outcome="FAILURE", tenant_id=tid)
         db.commit()
         raise HTTPException(401, "Invalid credentials")
     if hasattr(u, "failed_attempts"):
         u.failed_attempts = 0; u.locked_until = None
+    tid = getattr(u, "tenant_id", "default") or "default"
     access = make_token(u)
     try:
         import jwt as _j
@@ -46,25 +55,31 @@ def login(db, email: str, password: str, response: Response):
     refresh = make_refresh_token()
     sess = UserSession(user_id=str(u.id), status="active", jti=_jti, refresh_hash=_hash_token(refresh), expires_at=datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=7))
     db.add(sess)
-    record_activity(db, u.id, u.role, "auth.login_success", "AUTH", "LOGIN")
-    record_audit(db, u.id, u.role, "LOGIN")
+    record_activity(db, u.id, u.role, "auth.login_success", "AUTH", "LOGIN", tenant_id=tid)
+    record_audit(db, u.id, u.role, "LOGIN", tenant_id=tid)
     db.commit()
     is_prod = __import__("app.core.config", fromlist=["settings"]).settings.ENV == "production"
     csrf_token = make_refresh_token()
     response.set_cookie("financeai_access", access, httponly=True, samesite="lax", secure=is_prod, max_age=30 * 60, path="/")
     response.set_cookie("financeai_refresh", refresh, httponly=True, samesite="lax", secure=is_prod, max_age=7 * 24 * 3600, path="/")
     response.set_cookie("financeai_csrf", csrf_token, httponly=False, samesite="lax", secure=is_prod, max_age=8 * 24 * 3600, path="/")
-    return {"access_token": access, "token_type": "bearer", "role": u.role, "csrf_token": csrf_token}
+    return {"access_token": access, "token_type": "bearer", "role": u.role, "tenant_id": tid, "csrf_token": csrf_token}
 
-def register(db, email: str, password: str):
+def register(db, email: str, password: str, tenant_id: str | None = None):
     if db.query(User).filter(User.email == email).first():
         raise HTTPException(409, "User exists")
     if len(password) < 8:
         raise HTTPException(400, "Password too short")
-    u = User(email=email, role="USER", password_hash=hash_pw(password))
+    tid = (tenant_id or "").strip().lower() or "default"
+    if tid != "default":
+        if not _TENANT_RE.match(tid):
+            raise HTTPException(400, "Invalid tenant_id format")
+        if db.query(User).filter(User.tenant_id == tid).first():
+            raise HTTPException(403, "Cannot join existing tenant via public registration")
+    u = User(email=email, role="USER", tenant_id=tid, password_hash=hash_pw(password))
     db.add(u); db.commit()
-    record_activity(db, "", "", "auth.register", "AUTH", "REGISTER"); db.commit()
-    return {"id": str(u.id), "email": u.email}
+    record_activity(db, "", "", "auth.register", "AUTH", "REGISTER", tenant_id=tid); db.commit()
+    return {"id": str(u.id), "email": u.email, "tenant_id": tid}
 
 def refresh(db, refresh_token: str, response: Response):
     h = _hash_token(refresh_token) if refresh_token else ""
@@ -107,9 +122,20 @@ def logout_all(db, user):
     db.commit()
     return {"revoked": True}
 
-def change_password(db, user, new_password: str):
+def change_password(db, user, current_password: str, new_password: str):
+    tid = getattr(user, "tenant_id", "default") or "default"
+    if not current_password or not verify_pw(current_password, user.password_hash):
+        AUTH_FAILURES.labels(reason="reauth_failed").inc()
+        record_activity(db, user.id, user.role, "auth.password_change_failed", "SECURITY", "CHANGE_PASSWORD", outcome="FAILURE", tenant_id=tid)
+        record_audit(db, user.id, user.role, "PASSWORD_CHANGE_FAILED", outcome="FAILURE", tenant_id=tid)
+        db.commit()
+        raise HTTPException(401, "Invalid current password")
     if len(new_password) < 8:
         raise HTTPException(400, "Password too short")
+    if new_password == current_password:
+        raise HTTPException(400, "New password must differ from current password")
     user.password_hash = hash_pw(new_password)
+    record_activity(db, user.id, user.role, "auth.password_changed", "AUTH", "CHANGE_PASSWORD", tenant_id=tid)
+    record_audit(db, user.id, user.role, "PASSWORD_CHANGED", tenant_id=tid)
     logout_all(db, user)
     return {"changed": True}

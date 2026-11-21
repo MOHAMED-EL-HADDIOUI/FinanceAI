@@ -3,7 +3,8 @@
  * State management for real-time notifications
  */
 import { useState, useEffect, useCallback, useRef } from 'react';
-import useWebSocket, { ReadyState } from 'react-use-websocket';
+import { useWebSocket } from './useWebSocket';
+import { apiFetch } from '@/services/api';
 
 // ============================================================================
 // Types
@@ -55,6 +56,49 @@ export interface NotificationRule {
   updated_at: string;
 }
 
+export interface NotificationStats {
+  total: number;
+  unread: number;
+  read_rate: number;
+  by_priority?: Record<string, number>;
+}
+
+export interface EngagementMetrics {
+  clicked_count: number;
+  click_through_rate: number;
+  avg_read_time_minutes?: number;
+}
+
+export interface TypeDistribution {
+  type: string;
+  count: number;
+  percentage?: number;
+}
+
+export function formatNotificationTime(dateStr: string): string {
+  const date = new Date(dateStr);
+  const diffMs = Date.now() - date.getTime();
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return date.toLocaleDateString();
+}
+
+export function getNotificationIcon(type: string): string {
+  switch (type) {
+    case 'mention': return '💬';
+    case 'comment': return '💭';
+    case 'document': return '📄';
+    case 'version': return '🔄';
+    case 'insight': return '✨';
+    case 'team': return '👥';
+    case 'system': return '⚙️';
+    default: return '🔔';
+  }
+}
+
 export interface NotificationFilters {
   unread_only?: boolean;
   type_filter?: string;
@@ -80,24 +124,23 @@ export function useNotifications() {
   const [offset, setOffset] = useState(0);
   const limit = 20;
   
-  // WebSocket
-  const wsUrl = `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/api/notifications/ws`;
-  const token = localStorage.getItem('token') || '';
-  
+  // WebSocket (cookie-authenticated on same origin)
+  const wsUrl = typeof window !== 'undefined'
+    ? `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/api/notifications/ws`
+    : 'ws://localhost/api/notifications/ws';
+
   const {
-    sendJsonMessage,
-    lastJsonMessage,
-    readyState
-  } = useWebSocket(`${wsUrl}?token=${token}`, {
-    shouldReconnect: () => true,
+    lastMessage: lastJsonMessage,
+    isConnected,
+  } = useWebSocket({
+    url: wsUrl,
+    reconnect: true,
     reconnectAttempts: 10,
-    reconnectInterval: 3000,
-    onOpen: () => console.log('WebSocket connected'),
-    onClose: () => console.log('WebSocket disconnected'),
-    onError: (event) => console.error('WebSocket error:', event)
+    reconnectDelay: 3000,
+    onConnect: () => console.log('WebSocket connected'),
+    onDisconnect: () => console.log('WebSocket disconnected'),
+    onError: (event) => console.error('WebSocket error:', event),
   });
-  
-  const isConnected = readyState === ReadyState.OPEN;
   
   // Sound
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -124,10 +167,7 @@ export function useNotifications() {
       if (filters?.priority_filter) params.append('priority_filter', filters.priority_filter);
       if (filters?.since) params.append('since', filters.since);
       
-      const response = await fetch(`/api/notifications?${params}`, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
+      const response = await apiFetch(`/notifications?${params}`, {
       });
       
       if (!response.ok) throw new Error('Failed to fetch notifications');
@@ -152,14 +192,11 @@ export function useNotifications() {
     } finally {
       setIsLoading(false);
     }
-  }, [token, offset, limit]);
+  }, [offset, limit]);
   
   const fetchUnreadCount = useCallback(async () => {
     try {
-      const response = await fetch('/api/notifications/unread', {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
+      const response = await apiFetch('/notifications/unread', {
       });
       
       if (!response.ok) throw new Error('Failed to fetch unread count');
@@ -170,15 +207,12 @@ export function useNotifications() {
     } catch (err) {
       console.error('Failed to fetch unread count:', err);
     }
-  }, [token]);
+  }, []);
   
   const markAsRead = useCallback(async (id: string) => {
     try {
-      const response = await fetch(`/api/notifications/${id}/read`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
+      const response = await apiFetch(`/notifications/${id}/read`, {
+        method: 'POST'
       });
       
       if (!response.ok) throw new Error('Failed to mark as read');
@@ -195,15 +229,12 @@ export function useNotifications() {
     } catch (err) {
       console.error('Failed to mark as read:', err);
     }
-  }, [token]);
+  }, []);
   
   const markAllAsRead = useCallback(async () => {
     try {
-      const response = await fetch('/api/notifications/read-all', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
+      const response = await apiFetch('/notifications/read-all', {
+        method: 'POST'
       });
       
       if (!response.ok) throw new Error('Failed to mark all as read');
@@ -220,15 +251,12 @@ export function useNotifications() {
     } catch (err) {
       console.error('Failed to mark all as read:', err);
     }
-  }, [token]);
+  }, []);
   
   const trackClick = useCallback(async (id: string) => {
     try {
-      await fetch(`/api/notifications/${id}/click`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
+      await apiFetch(`/notifications/${id}/click`, {
+        method: 'POST'
       });
       
       // Optimistic update
@@ -242,15 +270,12 @@ export function useNotifications() {
     } catch (err) {
       console.error('Failed to track click:', err);
     }
-  }, [token]);
+  }, []);
   
   const deleteNotification = useCallback(async (id: string) => {
     try {
-      const response = await fetch(`/api/notifications/${id}`, {
-        method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
+      const response = await apiFetch(`/notifications/${id}`, {
+        method: 'DELETE'
       });
       
       if (!response.ok) throw new Error('Failed to delete notification');
@@ -267,7 +292,7 @@ export function useNotifications() {
     } catch (err) {
       console.error('Failed to delete notification:', err);
     }
-  }, [token, notifications]);
+  }, [notifications]);
   
   // ========================================================================
   // Preferences
@@ -275,10 +300,7 @@ export function useNotifications() {
   
   const fetchPreferences = useCallback(async () => {
     try {
-      const response = await fetch('/api/notifications/preferences', {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
+      const response = await apiFetch('/notifications/preferences', {
       });
       
       if (!response.ok) throw new Error('Failed to fetch preferences');
@@ -289,15 +311,13 @@ export function useNotifications() {
     } catch (err) {
       console.error('Failed to fetch preferences:', err);
     }
-  }, [token]);
+  }, []);
   
   const updatePreferences = useCallback(async (prefs: Partial<NotificationPreference>) => {
     try {
-      const response = await fetch('/api/notifications/preferences', {
+      const response = await apiFetch('/notifications/preferences', {
         method: 'PUT',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
+        headers: {          'Content-Type': 'application/json'
         },
         body: JSON.stringify(prefs)
       });
@@ -310,7 +330,7 @@ export function useNotifications() {
     } catch (err) {
       console.error('Failed to update preferences:', err);
     }
-  }, [token]);
+  }, []);
   
   // ========================================================================
   // Rules
@@ -318,10 +338,7 @@ export function useNotifications() {
   
   const fetchRules = useCallback(async () => {
     try {
-      const response = await fetch('/api/notifications/rules', {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
+      const response = await apiFetch('/notifications/rules', {
       });
       
       if (!response.ok) throw new Error('Failed to fetch rules');
@@ -332,15 +349,13 @@ export function useNotifications() {
     } catch (err) {
       console.error('Failed to fetch rules:', err);
     }
-  }, [token]);
+  }, []);
   
   const createRule = useCallback(async (ruleData: Partial<NotificationRule>) => {
     try {
-      const response = await fetch('/api/notifications/rules', {
+      const response = await apiFetch('/notifications/rules', {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
+        headers: {          'Content-Type': 'application/json'
         },
         body: JSON.stringify(ruleData)
       });
@@ -356,15 +371,13 @@ export function useNotifications() {
       console.error('Failed to create rule:', err);
       throw err;
     }
-  }, [token]);
+  }, []);
   
   const updateRule = useCallback(async (id: string, ruleData: Partial<NotificationRule>) => {
     try {
-      const response = await fetch(`/api/notifications/rules/${id}`, {
+      const response = await apiFetch(`/notifications/rules/${id}`, {
         method: 'PUT',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
+        headers: {          'Content-Type': 'application/json'
         },
         body: JSON.stringify(ruleData)
       });
@@ -380,15 +393,12 @@ export function useNotifications() {
       console.error('Failed to update rule:', err);
       throw err;
     }
-  }, [token]);
+  }, []);
   
   const deleteRule = useCallback(async (id: string) => {
     try {
-      const response = await fetch(`/api/notifications/rules/${id}`, {
-        method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
+      const response = await apiFetch(`/notifications/rules/${id}`, {
+        method: 'DELETE'
       });
       
       if (!response.ok) throw new Error('Failed to delete rule');
@@ -399,7 +409,7 @@ export function useNotifications() {
       console.error('Failed to delete rule:', err);
       throw err;
     }
-  }, [token]);
+  }, []);
   
   // ========================================================================
   // Real-time

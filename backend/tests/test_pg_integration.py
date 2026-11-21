@@ -13,7 +13,7 @@ def _connect():
     import sqlalchemy
     url = TEST_PG_URL
     if url.startswith("postgresql://"):
-        url = url.replace("postgresql://", "postgresql+psycopg2://")
+        url = url.replace("postgresql://", "postgresql+psycopg://")
     elif url.startswith("postgresql+"):
         pass
     return sqlalchemy.create_engine(url)
@@ -61,7 +61,7 @@ def test_connection_failure_handled():
     """Bad URL must raise clearly, not silently fall back to SQLite."""
     import sqlalchemy
     try:
-        e = sqlalchemy.create_engine("postgresql+psycopg2://bad:bad@localhost:1/nonexistent", connect_args={"connect_timeout": 2})
+        e = sqlalchemy.create_engine("postgresql+psycopg://bad:bad@localhost:1/nonexistent", connect_args={"connect_timeout": 2})
         with e.connect() as c:
             from sqlalchemy import text
             c.execute(text("SELECT 1"))
@@ -79,3 +79,15 @@ def test_concurrent_reads():
             return c.execute(text("SELECT 1")).fetchone()[0]
     with ThreadPoolExecutor(max_workers=4) as x:
         assert list(x.map(check, range(4))) == [1, 1, 1, 1]
+
+
+def test_halfvec_hnsw_index_present():
+    """Migration 011 creates idx_chunks_embedding_halfvec_hnsw on halfvec(2048)."""
+    e = _connect()
+    with e.connect() as c:
+        from sqlalchemy import text
+        row = c.execute(
+            text("SELECT indexdef FROM pg_indexes WHERE tablename='document_chunks' AND indexname='idx_chunks_embedding_halfvec_hnsw'")
+        ).fetchone()
+        assert row is not None, "idx_chunks_embedding_halfvec_hnsw missing — apply migration 011"
+        assert "halfvec(2048)" in row[0]

@@ -13,7 +13,7 @@ export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   clickable?: boolean;
 }
 
-export const Card = React.forwardRef<HTMLDivElement, CardProps>(
+const CardBase = React.forwardRef<HTMLDivElement, CardProps>(
   (
     {
       children,
@@ -37,17 +37,21 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
       .filter(Boolean)
       .join(' ');
 
-    const Component = clickable ? 'button' : 'div';
-
     return (
-      <Component ref={ref as any} className={classes} {...props}>
+      <div
+        ref={ref}
+        role={clickable ? 'button' : undefined}
+        tabIndex={clickable ? 0 : undefined}
+        className={classes}
+        {...props}
+      >
         {children}
-      </Component>
+      </div>
     );
   }
 );
 
-Card.displayName = 'Card';
+CardBase.displayName = 'Card';
 
 /* Sub-components for structured card content */
 export const CardHeader: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
@@ -109,3 +113,13 @@ export const CardFooter: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
     </div>
   );
 };
+
+export const Card = Object.assign(CardBase, {
+  Header: CardHeader,
+  Title: CardTitle,
+  Description: CardDescription,
+  Content: CardContent,
+  Footer: CardFooter,
+});
+
+export default Card;

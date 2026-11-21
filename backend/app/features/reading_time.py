@@ -1,5 +1,4 @@
 """Calculate estimated reading time for documents."""
-from typing import Optional
 
 # Average reading speeds (words per minute) by language
 READING_SPEEDS = {
@@ -17,24 +16,24 @@ def estimate_reading_time(
 ) -> int:
     """
     Estimate reading time for a text.
-    
+
     Args:
         text: The text to estimate reading time for
         language: Language code (fr, ar, en, es)
         include_seconds: If True, returns time in seconds instead of minutes
-    
+
     Returns:
         Estimated reading time in minutes (or seconds if include_seconds=True)
     """
     if not text or not text.strip():
         return 0
-    
+
     # Count words
     words = len(text.split())
-    
+
     # Get reading speed for language
     wpm = READING_SPEEDS.get(language, 200)
-    
+
     # Calculate time
     if include_seconds:
         # Return in seconds
@@ -48,17 +47,17 @@ def estimate_reading_time(
 def format_reading_time(minutes: int, language: str = 'fr') -> str:
     """
     Format reading time as human-readable string.
-    
+
     Args:
         minutes: Reading time in minutes
         language: Language for formatting
-    
+
     Returns:
         Formatted string like "5 min read"
     """
     if minutes == 0:
         return ""
-    
+
     if language == 'fr':
         if minutes == 1:
             return "1 min de lecture"
@@ -86,33 +85,33 @@ def format_reading_time(minutes: int, language: str = 'fr') -> str:
 def add_reading_time_to_document(document: dict) -> dict:
     """
     Add reading_time and reading_time_formatted fields to a document dict.
-    
+
     Args:
         document: Document dictionary with 'content' and 'language' fields
-    
+
     Returns:
         Document dictionary with added reading time fields
     """
     content = document.get('content', '')
     language = document.get('language', 'fr')
-    
+
     minutes = estimate_reading_time(content, language)
-    
+
     document['reading_time'] = minutes
     document['reading_time_formatted'] = format_reading_time(minutes, language)
-    
+
     return document
 
 
 def categorize_reading_time(minutes: int) -> str:
     """
     Categorize reading time into buckets.
-    
+
     Useful for filtering or grouping documents.
-    
+
     Args:
         minutes: Reading time in minutes
-    
+
     Returns:
         Category string: 'quick', 'short', 'medium', 'long'
     """

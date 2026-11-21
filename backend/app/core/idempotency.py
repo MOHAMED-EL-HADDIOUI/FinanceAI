@@ -1,201 +1,153 @@
-"""
-Idempotency Key Handler
-Phase 1 - Production Blockers
-
-Prevents duplicate mutations by storing and checking idempotency keys.
-"""
+"""Idempotency Key Handler: deduplicates mutating POST operations by (user_id, method, path, Idempotency-Key)."""
+import datetime
+import hashlib
+import json
 import logging
-from datetime import datetime
-from typing import Optional, Callable, Any
-from functools import wraps
+import time
+from typing import Any
 
-from fastapi import Header, Request, Response
+from fastapi import HTTPException
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.models.idempotency import IdempotencyKey
+from app.models import IdempotencyKey
 
 logger = logging.getLogger(__name__)
 
 
-# Endpoints that support idempotency keys
-IDEMPOTENT_ENDPOINTS = {
-    "/api/v1/documents": ["POST"],
-    "/api/v1/documents/batch": ["POST"],
-    "/api/v1/auth/register": ["POST"],
-    "/api/v1/teams": ["POST"],
-    "/api/v1/comments": ["POST"],
-}
-
-
-def is_idempotent_endpoint(path: str, method: str) -> bool:
-    """Check if endpoint supports idempotency"""
-    if path in IDEMPOTENT_ENDPOINTS:
-        return method in IDEMPOTENT_ENDPOINTS[path]
-    return False
+def _scoped_key(raw_key: str, path: str, method: str, user_id: str | None) -> str:
+    scope = f"{user_id or 'anon'}:{method.upper()}:{path}:{raw_key}"
+    return hashlib.sha256(scope.encode("utf-8")).hexdigest()
 
 
 def get_cached_response(
     db: Session,
     idempotency_key: str,
     path: str,
-    method: str
-) -> Optional[dict]:
-    """
-    Check if idempotency key exists and return cached response
-    
-    Returns:
-        Cached response dict if key exists and not expired
-        None if key doesn't exist or expired
-    """
-    key_record = db.query(IdempotencyKey).filter(
-        IdempotencyKey.key == idempotency_key
-    ).first()
-    
-    if not key_record:
+    method: str,
+    user_id: str | None = None,
+) -> dict[str, Any] | None:
+    """Return cached JSON dict if key exists, completed, and has not expired."""
+    skey = _scoped_key(idempotency_key, path, method, user_id)
+    record = db.query(IdempotencyKey).filter(IdempotencyKey.key == skey).first()
+    if not record or record.status_code == 0:
         return None
-    
-    # Check if expired
-    if key_record.is_expired():
-        logger.info(f"Idempotency key expired: {idempotency_key}")
-        # Delete expired key
-        db.delete(key_record)
+    now_naive = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
+    exp = record.expires_at.replace(tzinfo=None) if record.expires_at.tzinfo else record.expires_at
+    if exp < now_naive:
+        db.delete(record)
         db.commit()
         return None
-    
-    # Verify path and method match (prevent key reuse across endpoints)
-    if key_record.request_path != path or key_record.request_method != method:
-        logger.warning(
-            f"Idempotency key path/method mismatch: {idempotency_key} "
-            f"(expected {path} {method}, got {key_record.request_path} {key_record.request_method})"
-        )
+    logger.info("Idempotency cache hit", extra={"cache": "idempotency"})
+    return json.loads(record.response_body)
+
+
+def acquire_idempotency_key(
+    db: Session,
+    idempotency_key: str,
+    path: str,
+    method: str,
+    user_id: str | None = None,
+    ttl_hours: int = 24,
+    wait_seconds: float = 10.0,
+) -> dict[str, Any] | None:
+    """Atomically claim an idempotency key; returns cached response on replay or waits on concurrent in-flight claim."""
+    cached = get_cached_response(db, idempotency_key, path, method, user_id=user_id)
+    if cached is not None:
+        return cached
+
+    skey = _scoped_key(idempotency_key, path, method, user_id)
+    now_naive = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
+    claim = IdempotencyKey(
+        key=skey,
+        response_body="{}",
+        status_code=0,
+        request_path=path,
+        request_method=method.upper(),
+        user_id=user_id,
+        created_at=now_naive,
+        expires_at=now_naive + datetime.timedelta(hours=ttl_hours),
+    )
+    try:
+        db.add(claim)
+        db.commit()
         return None
-    
-    logger.info(f"Idempotency key hit: {idempotency_key}")
-    return key_record.response_body
+    except IntegrityError:
+        db.rollback()
+        deadline = time.monotonic() + wait_seconds
+        while time.monotonic() < deadline:
+            db.expire_all()
+            existing = db.query(IdempotencyKey).filter(IdempotencyKey.key == skey).first()
+            if existing and existing.status_code != 0:
+                logger.info("Idempotency concurrent replay hit", extra={"cache": "idempotency"})
+                return json.loads(existing.response_body)
+            time.sleep(0.05)
+        raise HTTPException(409, "Concurrent request with same Idempotency-Key in progress") from None
+
+
+def release_idempotency_key(
+    db: Session,
+    idempotency_key: str,
+    path: str,
+    method: str,
+    user_id: str | None = None,
+) -> None:
+    """Delete an in-flight (status_code=0) claim if the handler raises before storing a response."""
+    skey = _scoped_key(idempotency_key, path, method, user_id)
+    try:
+        db.query(IdempotencyKey).filter(
+            IdempotencyKey.key == skey,
+            IdempotencyKey.status_code == 0,
+        ).delete()
+        db.commit()
+    except Exception:
+        db.rollback()
 
 
 def store_idempotent_response(
     db: Session,
     idempotency_key: str,
-    response: dict,
+    response: dict[str, Any],
     path: str,
     method: str,
-    user_id: Optional[str] = None,
-    ttl_hours: int = 24
+    user_id: str | None = None,
+    status_code: int = 200,
+    ttl_hours: int = 24,
 ) -> None:
-    """
-    Store response for idempotency key
-    
-    Args:
-        db: Database session
-        idempotency_key: Unique idempotency key
-        response: Response body to cache
-        path: Request path
-        method: HTTP method
-        user_id: User ID (optional)
-        ttl_hours: Time to live in hours (default 24)
-    """
+    """Persist serialized response for an idempotency key (updates existing claim or inserts)."""
+    skey = _scoped_key(idempotency_key, path, method, user_id)
+    now_naive = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
+    body_json = json.dumps(response, default=str)
     try:
-        key_record = IdempotencyKey.create(
-            key=idempotency_key,
-            response=response,
-            path=path,
-            method=method,
+        existing = db.query(IdempotencyKey).filter(IdempotencyKey.key == skey).first()
+        if existing:
+            existing.response_body = body_json
+            existing.status_code = status_code
+            existing.expires_at = now_naive + datetime.timedelta(hours=ttl_hours)
+            db.commit()
+            return
+        record = IdempotencyKey(
+            key=skey,
+            response_body=body_json,
+            status_code=status_code,
+            request_path=path,
+            request_method=method.upper(),
             user_id=user_id,
-            ttl_hours=ttl_hours
+            created_at=now_naive,
+            expires_at=now_naive + datetime.timedelta(hours=ttl_hours),
         )
-        db.add(key_record)
+        db.add(record)
         db.commit()
-        logger.info(f"Stored idempotency key: {idempotency_key}")
-    except Exception as e:
-        logger.error(f"Failed to store idempotency key: {e}")
+    except IntegrityError:
         db.rollback()
-        # Don't fail the request if we can't store the key
-
-
-def with_idempotency(
-    db_getter: Callable[[], Session],
-    ttl_hours: int = 24
-):
-    """
-    Decorator to add idempotency support to an endpoint
-    
-    Usage:
-        @router.post("/api/v1/documents")
-        @with_idempotency(db_getter=lambda: get_db())
-        async def upload_document(
-            file: UploadFile,
-            idempotency_key: str = Header(None, alias="Idempotency-Key"),
-            db: Session = Depends(get_db)
-        ):
-            ...
-    
-    Args:
-        db_getter: Function that returns database session
-        ttl_hours: How long to cache responses (default 24h)
-    """
-    def decorator(func: Callable) -> Callable:
-        @wraps(func)
-        async def wrapper(*args: Any, **kwargs: Any) -> Any:
-            # Extract idempotency key from kwargs
-            idempotency_key = kwargs.get("idempotency_key")
-            db = kwargs.get("db")
-            
-            if not db:
-                # Try to get db from db_getter
-                db = db_getter()
-            
-            # If no idempotency key provided, execute normally
-            if not idempotency_key:
-                return await func(*args, **kwargs)
-            
-            # Get request context (path and method)
-            request: Optional[Request] = kwargs.get("request")
-            path = request.url.path if request else "unknown"
-            method = request.method if request else "POST"
-            
-            # Check for cached response
-            cached = get_cached_response(db, idempotency_key, path, method)
-            if cached:
-                logger.info(f"Returning cached response for idempotency key: {idempotency_key}")
-                return cached
-            
-            # Execute function
-            result = await func(*args, **kwargs)
-            
-            # Store result for future requests
-            user = kwargs.get("u") or kwargs.get("current_user")
-            user_id = str(user.id) if user and hasattr(user, "id") else None
-            
-            store_idempotent_response(
-                db=db,
-                idempotency_key=idempotency_key,
-                response=result if isinstance(result, dict) else {"data": result},
-                path=path,
-                method=method,
-                user_id=user_id,
-                ttl_hours=ttl_hours
-            )
-            
-            return result
-        
-        return wrapper
-    
-    return decorator
+        logger.info("Concurrent idempotency key insert ignored")
+    except Exception as exc:
+        db.rollback()
+        logger.warning("Failed to persist idempotency key: %s", str(exc)[:120])
 
 
 def cleanup_expired_keys(db: Session) -> int:
-    """
-    Clean up expired idempotency keys
-    Should be run periodically (e.g., daily via Celery Beat)
-    
-    Returns:
-        Number of keys deleted
-    """
-    now = datetime.utcnow()
-    count = db.query(IdempotencyKey).filter(
-        IdempotencyKey.expires_at < now
-    ).delete()
+    now_naive = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
+    count = db.query(IdempotencyKey).filter(IdempotencyKey.expires_at < now_naive).delete()
     db.commit()
-    logger.info(f"Cleaned up {count} expired idempotency keys")
     return count

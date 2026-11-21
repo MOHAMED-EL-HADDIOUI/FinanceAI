@@ -12,9 +12,16 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useWebSocket, WebSocketMessage } from './useWebSocket';
 
+export interface CursorSelectionPoint {
+  x: number;
+  y: number;
+}
+
 export interface UserPresence {
   userId: string;
   connectionId: string;
+  email?: string;
+  status?: 'active' | 'idle' | 'away';
   cursor?: {
     x: number;
     y: number;
@@ -22,12 +29,14 @@ export interface UserPresence {
     column?: number;
   };
   selection?: {
-    start: number;
-    end: number;
+    start: number | CursorSelectionPoint;
+    end: number | CursorSelectionPoint;
   };
   color: string;
   name?: string;
   lastUpdate: string;
+  lastSeen?: number;
+  currentPage?: number | string;
   isIdle: boolean;
 }
 

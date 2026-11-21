@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import axios from 'axios';
+import { api as axios } from '@/lib/api';
 
 const API_BASE = process.env.REACT_APP_API_URL || 'http://localhost:8000';
 
@@ -102,8 +102,7 @@ export const useVersions = (documentId?: string) => {
     try {
       const response = await axios.post<DocumentVersion>(
         `${API_BASE}/api/v1/versions/`,
-        data,
-        { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
+        data
       );
       setState(prev => ({
         ...prev,
@@ -125,8 +124,7 @@ export const useVersions = (documentId?: string) => {
       const response = await axios.get<DocumentVersion>(
         `${API_BASE}/api/v1/versions/${versionId}`,
         {
-          params: { include_content: includeContent },
-          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+          params: { include_content: includeContent }
         }
       );
       setState(prev => ({ ...prev, loading: false }));
@@ -152,8 +150,7 @@ export const useVersions = (documentId?: string) => {
             limit: options.limit || 50,
             offset: options.offset || 0,
             include_content: options.includeContent || false,
-          },
-          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+          }
         }
       );
       setState(prev => ({
@@ -176,8 +173,7 @@ export const useVersions = (documentId?: string) => {
       const response = await axios.get<DocumentVersion>(
         `${API_BASE}/api/v1/versions/document/${docId}/current`,
         {
-          params: { include_content: includeContent },
-          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+          params: { include_content: includeContent }
         }
       );
       setState(prev => ({
@@ -199,8 +195,7 @@ export const useVersions = (documentId?: string) => {
     try {
       const response = await axios.post<DocumentVersion>(
         `${API_BASE}/api/v1/versions/${versionId}/restore`,
-        { description },
-        { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
+        { description }
       );
       setState(prev => ({
         ...prev,
@@ -227,8 +222,7 @@ export const useVersions = (documentId?: string) => {
       const response = await axios.get<VersionDiff>(
         `${API_BASE}/api/v1/versions/${versionId}/diff/${comparedToVersionId}`,
         {
-          params: { diff_type: diffType },
-          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+          params: { diff_type: diffType }
         }
       );
       setState(prev => ({
@@ -254,8 +248,7 @@ export const useVersions = (documentId?: string) => {
     try {
       const response = await axios.post<VersionTag>(
         `${API_BASE}/api/v1/versions/${versionId}/tags`,
-        data,
-        { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
+        data
       );
       setState(prev => ({ ...prev, loading: false }));
       return response.data;
@@ -284,8 +277,7 @@ export const useVersions = (documentId?: string) => {
             version_a_id: versionAId,
             version_b_id: versionBId,
             base_version_id: baseVersionId,
-          },
-          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+          }
         }
       );
       setState(prev => ({ ...prev, loading: false }));
@@ -310,8 +302,7 @@ export const useVersions = (documentId?: string) => {
         {
           resolution_strategy: resolutionStrategy,
           manual_content: manualContent,
-        },
-        { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
+        }
       );
       setState(prev => ({
         ...prev,
@@ -333,8 +324,7 @@ export const useVersions = (documentId?: string) => {
       const response = await axios.get<{ conflicts: VersionConflict[] }>(
         `${API_BASE}/api/v1/versions/conflicts/document/${docId}`,
         {
-          params: { include_resolved: includeResolved },
-          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+          params: { include_resolved: includeResolved }
         }
       );
       setState(prev => ({

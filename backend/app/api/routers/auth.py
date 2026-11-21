@@ -14,14 +14,14 @@ from app.servicelayer.auth_service import register as svc_register
 
 router = APIRouter()
 
-class RegisterReq(BaseModel): email: str; password: str
+class RegisterReq(BaseModel): email: str; password: str; tenant_id: str | None = None
 class LoginReq(BaseModel): email: str; password: str
 class ForgotReq(BaseModel): email: str
-class ChangePwReq(BaseModel): new_password: str
+class ChangePwReq(BaseModel): current_password: str; new_password: str
 
 @router.post("/api/v1/auth/register")
 def register(body: RegisterReq, db: Session = Depends(get_db)):
-    return svc_register(db, body.email, body.password)
+    return svc_register(db, body.email, body.password, body.tenant_id)
 
 @router.post("/api/v1/auth/session")
 def login(body: LoginReq, response: Response, db: Session = Depends(get_db)):
@@ -48,9 +48,9 @@ def logout(response: Response, u=Depends(current_user), db: Session = Depends(ge
 
 @router.post("/api/v1/auth/change-password")
 def change_password(body: ChangePwReq, u=Depends(current_user), db: Session = Depends(get_db)):
-    return svc_change_pw(db, u, body.new_password)
+    return svc_change_pw(db, u, body.current_password, body.new_password)
 
 @router.get("/api/v1/auth/me")
 def me(u=Depends(current_user)):
-    return {"id": u.id, "email": u.email, "role": u.role}
+    return {"id": u.id, "email": u.email, "role": u.role, "tenant_id": getattr(u, "tenant_id", "default")}
 

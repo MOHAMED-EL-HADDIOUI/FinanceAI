@@ -24,7 +24,8 @@ export default function ReviewQueue() {
     try {
       const qRes = await apiFetch("/api/v1/admin/documents/review-queue");
       if (qRes.ok) {
-        setQueue(await qRes.json());
+        const qData = await qRes.json();
+        setQueue(Array.isArray(qData) ? qData : (qData?.items ?? []));
       } else if (qRes.status === 401 || qRes.status === 403) {
         setError("Unauthorized: Please log in as an admin/reviewer");
       }

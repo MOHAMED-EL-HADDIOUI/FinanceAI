@@ -70,6 +70,7 @@ def make_token(u, expires_min: int = 30) -> str:
     now = _now()
     payload = {
         "sub": str(u.id), "email": u.email, "role": u.role,
+        "tenant_id": getattr(u, "tenant_id", "default") or "default",
         "iat": now, "nbf": now, "exp": now + datetime.timedelta(minutes=expires_min),
         "jti": str(uuid.uuid4()),
         "iss": settings.JWT_ISSUER, "aud": settings.JWT_AUDIENCE,

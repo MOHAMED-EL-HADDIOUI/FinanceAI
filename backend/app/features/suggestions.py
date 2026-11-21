@@ -1,7 +1,5 @@
 """Dynamic question suggestions based on user history and trending topics."""
-from typing import List, Dict
 from sqlalchemy.orm import Session
-from sqlalchemy import func
 from app.models import Message
 
 # Static fallback suggestions
@@ -53,37 +51,29 @@ def get_suggestions(
     db: Session,
     language: str = "fr",
     limit: int = 5,
-    user_id: str = None
-) -> List[str]:
+    user_id: str | None = None,
+    tenant_id: str = "default",
+) -> list[str]:
     """
     Get question suggestions for the user.
-    
+
     Tries to provide personalized suggestions based on:
     1. User's recent query history
-    2. Trending topics across all users
+    2. Trending topics within the same tenant
     3. Static fallback suggestions
-    
-    Args:
-        db: Database session
-        language: Target language
-        limit: Maximum number of suggestions
-        user_id: Optional user ID for personalization
-    
-    Returns:
-        List of suggested questions
     """
     suggestions = []
-    
+
     # Try to get personalized suggestions if user_id provided
     if user_id:
-        personalized = _get_personalized_suggestions(db, user_id, language, limit)
+        personalized = _get_personalized_suggestions(db, user_id, language, limit, tenant_id=tenant_id)
         suggestions.extend(personalized)
-    
-    # If we need more, add trending topics
+
+    # If we need more, add trending topics (strictly scoped to tenant_id)
     if len(suggestions) < limit:
-        trending = _get_trending_suggestions(db, language, limit - len(suggestions))
+        trending = _get_trending_suggestions(db, language, limit - len(suggestions), tenant_id=tenant_id)
         suggestions.extend(trending)
-    
+
     # Fill remaining with static suggestions
     if len(suggestions) < limit:
         static = STATIC_SUGGESTIONS.get(language, STATIC_SUGGESTIONS["fr"])
@@ -91,7 +81,7 @@ def get_suggestions(
         import random
         shuffled = random.sample(static, min(len(static), limit - len(suggestions)))
         suggestions.extend(shuffled)
-    
+
     return suggestions[:limit]
 
 
@@ -99,31 +89,33 @@ def _get_personalized_suggestions(
     db: Session,
     user_id: str,
     language: str,
-    limit: int
-) -> List[str]:
+    limit: int,
+    tenant_id: str = "default",
+) -> list[str]:
     """Get suggestions based on user's query history."""
-    # Get user's conversations
+    # Get user's conversations within their tenant
     from app.models import Conversation
-    
+
     user_conversations = db.query(Conversation.id).filter(
-        Conversation.user_id == user_id
+        Conversation.user_id == user_id,
+        Conversation.tenant_id == tenant_id,
     ).all()
-    
+
     if not user_conversations:
         return []
-    
+
     conversation_ids = [c[0] for c in user_conversations]
-    
+
     # Get recent user messages
     recent_messages = db.query(Message.content).filter(
         Message.conversation_id.in_(conversation_ids),
         Message.role == "user",
         Message.language == language
     ).order_by(Message.created_at.desc()).limit(20).all()
-    
+
     if not recent_messages:
         return []
-    
+
     # Extract keywords from user's questions
     keywords = set()
     for (content,) in recent_messages:
@@ -131,56 +123,64 @@ def _get_personalized_suggestions(
         for word in words:
             if len(word) > 5:  # Only meaningful words
                 keywords.add(word)
-    
+
     # Find related questions from static pool
     static = STATIC_SUGGESTIONS.get(language, STATIC_SUGGESTIONS["fr"])
     related = []
-    
+
     for question in static:
         question_lower = question.lower()
         # Check if question contains any of user's keywords
         if any(keyword in question_lower for keyword in keywords):
             related.append(question)
-    
+
     return related[:limit]
 
 
 def _get_trending_suggestions(
     db: Session,
     language: str,
-    limit: int
-) -> List[str]:
-    """Get suggestions based on trending topics."""
+    limit: int,
+    tenant_id: str = "default",
+) -> list[str]:
+    """Get suggestions based on trending topics within the tenant."""
     from datetime import datetime, timedelta
-    
-    # Get recent popular queries (last 7 days)
+    from app.models import Conversation
+
+    # Get recent popular queries (last 7 days) scoped strictly by tenant
     cutoff = datetime.utcnow() - timedelta(days=7)
-    
+
     # Get message contents
-    messages = db.query(Message.content).filter(
-        Message.role == "user",
-        Message.language == language,
-        Message.created_at >= cutoff
-    ).all()
-    
+    messages = (
+        db.query(Message.content)
+        .join(Conversation, Message.conversation_id == Conversation.id)
+        .filter(
+            Conversation.tenant_id == tenant_id,
+            Message.role == "user",
+            Message.language == language,
+            Message.created_at >= cutoff,
+        )
+        .all()
+    )
+
     if not messages:
         return []
-    
+
     # Count question frequency
-    question_freq: Dict[str, int] = {}
+    question_freq: dict[str, int] = {}
     for (content,) in messages:
         # Normalize question
         normalized = content.strip().lower()
         if len(normalized) > 10:  # Filter out very short queries
             question_freq[content] = question_freq.get(content, 0) + 1
-    
+
     # Sort by frequency
     sorted_questions = sorted(
         question_freq.items(),
         key=lambda x: x[1],
         reverse=True
     )
-    
+
     # Return top trending questions
     return [q for q, _ in sorted_questions[:limit]]
 
@@ -190,34 +190,34 @@ def get_related_questions(
     question: str,
     language: str = "fr",
     limit: int = 3
-) -> List[str]:
+) -> list[str]:
     """
     Get questions related to the current question.
-    
+
     Useful for "People also asked" feature.
     """
     # Simple keyword-based matching
-    keywords = set(word.lower() for word in question.split() if len(word) > 4)
-    
+    keywords = {word.lower() for word in question.split() if len(word) > 4}
+
     if not keywords:
         return []
-    
+
     # Get static suggestions
     static = STATIC_SUGGESTIONS.get(language, STATIC_SUGGESTIONS["fr"])
-    
+
     # Score each suggestion based on keyword overlap
     scores = []
     for suggestion in static:
         if suggestion.lower() == question.lower():
             continue  # Skip same question
-        
-        suggestion_words = set(word.lower() for word in suggestion.split())
+
+        suggestion_words = {word.lower() for word in suggestion.split()}
         overlap = len(keywords & suggestion_words)
-        
+
         if overlap > 0:
             scores.append((suggestion, overlap))
-    
+
     # Sort by overlap score
     scores.sort(key=lambda x: x[1], reverse=True)
-    
+
     return [q for q, _ in scores[:limit]]

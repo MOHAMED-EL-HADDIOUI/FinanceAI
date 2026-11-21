@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Card, Button } from '@/components/ui'
+import { apiFetch } from '@/services/api'
 import styles from './page.module.css'
 
 interface AnalyticsData {
@@ -44,17 +45,7 @@ export default function AnalyticsPage() {
     setError('')
 
     try {
-      const token = localStorage.getItem('token')
-      if (!token) {
-        router.push('/login')
-        return
-      }
-
-      const response = await fetch(`/api/analytics/overview?days=${timeRange}`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
-      })
+      const response = await apiFetch(`/analytics/overview?days=${timeRange}`)
 
       if (response.status === 401) {
         router.push('/login')
@@ -76,14 +67,10 @@ export default function AnalyticsPage() {
 
   const exportReport = async (format: 'pdf' | 'excel') => {
     try {
-      const token = localStorage.getItem('token')
-      const response = await fetch(
-        `/api/analytics/export/report?format=${format}&days=${timeRange}`,
+      const response = await apiFetch(
+        `/analytics/export/report?format=${format}&days=${timeRange}`,
         {
           method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-          },
         }
       )
 

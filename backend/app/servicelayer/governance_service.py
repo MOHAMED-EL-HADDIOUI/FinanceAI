@@ -19,6 +19,9 @@ def enforce_transition(db, doc_id, action, user):
     doc = db.get(Document, doc_id)
     if not doc:
         raise HTTPException(404, "Document not found")
+    user_tenant = getattr(user, "tenant_id", "default") or "default"
+    if getattr(doc, "tenant_id", "default") != user_tenant:
+        raise HTTPException(403, "Access denied across tenant boundary")
     # Approve/Reject require a valid active assignment belonging to the reviewer (ADMIN may override with audit)
     if action in ("approve", "reject"):
         if user.role != "ADMIN":
@@ -50,7 +53,9 @@ def enforce_transition(db, doc_id, action, user):
     db.add(LifecycleEvent(document_id=str(doc.id), actor=user.email, action=action, prev_state=cur, new_state=expected))
     reason = f"override by {user.email}" if (action in ("approve","reject") and user.role == "ADMIN" and not db.query(ReviewAssignment).filter(ReviewAssignment.document_id==doc_id, ReviewAssignment.reviewer_id==str(user.id)).first()) else ""
     meta = {"prev": cur, "new": expected, "override_reason": reason} if reason else {"prev": cur, "new": expected}
-    record_activity(db, user.id, user.role, f"governance.{action}", "GOVERNANCE", action.upper(), "document", doc.id, meta=meta)
-    record_audit(db, user.id, user.role, f"GOVERNANCE_{action.upper()}", "document", doc.id)
+    record_activity(db, user.id, user.role, f"governance.{action}", "GOVERNANCE", action.upper(), "document", doc.id, meta=meta, tenant_id=user_tenant)
+    record_audit(db, user.id, user.role, f"GOVERNANCE_{action.upper()}", "document", doc.id, tenant_id=user_tenant)
     db.commit()
+    from app.core.cache import cache_invalidate
+    cache_invalidate("docs_list")
     return {"id": str(doc.id), "lifecycle_status": expected}

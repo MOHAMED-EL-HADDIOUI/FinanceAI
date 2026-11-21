@@ -68,7 +68,7 @@ export const LiveCursors: React.FC<LiveCursorsProps> = ({
         white-space: nowrap;
         background-color: ${presence.color};
       `;
-      label.textContent = presence.name || presence.email;
+      label.textContent = presence.name || presence.email || presence.userId;
       cursorEl.appendChild(label);
     });
 
@@ -136,6 +136,9 @@ export const SelectionOverlay: React.FC<SelectionOverlayProps> = ({
 
       // Calculate selection bounds (simplified - would need actual text range calculation)
       const { start, end } = presence.selection;
+      if (typeof start === 'number' || typeof end === 'number') {
+        return;
+      }
       const startX = start.x - editorRect.left;
       const startY = start.y - editorRect.top;
       const endX = end.x - editorRect.left;

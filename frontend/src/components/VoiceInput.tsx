@@ -4,13 +4,15 @@ import { useVoiceRecognition } from '@/hooks/useVoiceRecognition'
 import { useState } from 'react'
 
 interface VoiceInputProps {
-  language?: 'fr' | 'ar' | 'en' | 'es'
+  language?: 'fr' | 'ar' | 'en' | 'es' | 'fr-FR' | 'ar-MA' | 'en-US' | 'es-ES'
   onTranscript: (text: string) => void
   className?: string
+  disabled?: boolean
 }
 
-export function VoiceInput({ language = 'fr', onTranscript, className = '' }: VoiceInputProps) {
+export function VoiceInput({ language = 'fr', onTranscript, className = '', disabled = false }: VoiceInputProps) {
   const [error, setError] = useState<string>('')
+  const baseLanguage = (language.split('-')[0] as 'fr' | 'ar' | 'en' | 'es') || 'fr'
 
   const {
     isSupported,
@@ -20,7 +22,7 @@ export function VoiceInput({ language = 'fr', onTranscript, className = '' }: Vo
     toggle,
     reset,
   } = useVoiceRecognition({
-    language,
+    language: baseLanguage,
     continuous: false,
     onTranscript: (text) => {
       onTranscript(text)
@@ -29,7 +31,7 @@ export function VoiceInput({ language = 'fr', onTranscript, className = '' }: Vo
     onError: (err) => setError(err),
   })
 
-  if (!isSupported) {
+  if (!isSupported || disabled) {
     return (
       <div className={`voice-input-unsupported ${className}`}>
         <button disabled className="voice-button" title="Voice input not supported in this browser">

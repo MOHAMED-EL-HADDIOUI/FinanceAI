@@ -8,7 +8,7 @@
  * - Conflict Resolver: Three-way merge conflict resolution
  */
 
-export { default as VersionHistory } from './VersionHistory';
-export { default as VersionCompare } from './VersionCompare';
-export { default as VersionRestore } from './VersionRestore';
-export { default as ConflictResolver } from './ConflictResolver';
+export { VersionHistory } from './VersionHistory';
+export { VersionCompare } from './VersionCompare';
+export { VersionRestore } from './VersionRestore';
+export { ConflictResolver } from './ConflictResolver';

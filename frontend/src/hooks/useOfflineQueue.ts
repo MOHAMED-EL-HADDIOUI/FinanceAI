@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { v4 as uuidv4 } from 'uuid';
 import { usePWA } from './usePWA';
 import {
   queueSyncOperation,
@@ -69,7 +68,7 @@ export function useOfflineQueue(): UseOfflineQueueReturn {
   // Enqueue operation
   const enqueue = useCallback(async (operation: Omit<QueueOperation, 'id'>) => {
     const item: SyncQueueItem = {
-      id: uuidv4(),
+      id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
       operation: operation.operation,
       storeName: operation.storeName,
       entityId: operation.entityId,

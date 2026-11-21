@@ -93,12 +93,22 @@ def retrieve(query, chunks, top_k=None, mode=None, category=None, language=None,
     top_k=top_k or settings.TOP_K; mode=(mode or settings.RETRIEVAL_MODE).lower()
     pool=[c for c in chunks if (not category or c.get("category")==category) and (not language or c.get("language")==language or c.get("document_language")==language)]
     if not pool: pool=list(chunks)
-    # Never mix embedding models: only chunks matching active provider model (legacy rows default hash)
-    active=get_embedding_provider().get_model_name()
-    same=[c for c in pool if c.get("embedding_model",active)==active]
-    if same: pool=same
-    qvec=_embed(query)
-    vec_rank=sorted(((c["id"], cosine(qvec,c.get("embedding",[]))) for c in pool), key=lambda x:-x[1])[:settings.CANDIDATE_K]
+    # Never mix embedding models: exclude chunks produced by incompatible models
+    active = get_embedding_provider().get_model_name()
+    pool = [c for c in pool if ("embedding_model" not in c) or c.get("embedding_model") == active]
+    if not pool:
+        return []
+    from app.core.resilience import ServiceUnavailableError
+
+    qvec = []
+    if mode != "lexical":
+        try:
+            qvec = _embed(query)
+        except ServiceUnavailableError:
+            if mode == "semantic":
+                raise
+            mode = "lexical"
+    vec_rank = sorted(((c["id"], cosine(qvec, c.get("embedding", []))) for c in pool), key=lambda x: -x[1])[: settings.CANDIDATE_K]
     lex_rank=sorted(((c["id"], lexical_score(query,c["content"])) for c in pool), key=lambda x:-x[1])[:settings.CANDIDATE_K]
     if mode=="semantic": fused=rrf([vec_rank],weights=[settings.SEMANTIC_WEIGHT])
     elif mode=="lexical": fused=rrf([lex_rank],weights=[settings.LEXICAL_WEIGHT])

@@ -1,37 +1,73 @@
 services:
   db:
     image: pgvector/pgvector:pg16
+    entrypoint:
+      - "/bin/sh"
+      - "-c"
+      - "mkdir -p /var/lib/postgresql/wal_archive && chown -R postgres:postgres /var/lib/postgresql/wal_archive && exec docker-entrypoint.sh postgres -c wal_level=replica -c archive_mode=on -c 'archive_command=test ! -f /var/lib/postgresql/wal_archive/%f && cp %p /var/lib/postgresql/wal_archive/%f' -c archive_timeout=300 -c max_wal_senders=4"
     environment:
       POSTGRES_USER: "${POSTGRES_USER:?required}"
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?required}"
       POSTGRES_DB: "${POSTGRES_DB:-financeai}"
     volumes:
       - db_data:/var/lib/postgresql/data
+      - db_wal:/var/lib/postgresql/wal_archive
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER"]
-      interval: 10s
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $${POSTGRES_DB:-financeai}"]
+      interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
     restart: unless-stopped
   redis:
     image: redis:7
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     restart: unless-stopped
+  migrate:
+    build: ./backend
+    command: ["python", "-m", "app.migrate", "upgrade"]
+    environment:
+      ENV: production
+      DATABASE_URL: "postgresql+psycopg://${POSTGRES_USER:?required}:${POSTGRES_PASSWORD:?required}@db:5432/${POSTGRES_DB:-financeai}"
+      SECRET_KEY: "${SECRET_KEY:?required}"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+    read_only: true
+    tmpfs:
+      - /tmp
   backend:
     build: ./backend
     environment:
       ENV: production
-      DATABASE_URL: "postgresql://${POSTGRES_USER:?required}:${POSTGRES_PASSWORD:?required}@db:5432/${POSTGRES_DB:-financeai}"
+      DATABASE_URL: "postgresql+psycopg://${POSTGRES_USER:?required}:${POSTGRES_PASSWORD:?required}@db:5432/${POSTGRES_DB:-financeai}"
       SECRET_KEY: "${SECRET_KEY:?required}"
       CORS_ORIGINS: "${CORS_ORIGINS:-https://localhost,https://127.0.0.1}"
       REDIS_URL: "redis://redis:6379"
+      EMBED_DIM: "${EMBED_DIM:-2048}"
       EMBEDDING_PROVIDER: "${EMBEDDING_PROVIDER:-nvidia}"
       LLM_PROVIDER: "${LLM_PROVIDER:-nvidia}"
+      RERANKER_PROVIDER: "${RERANKER_PROVIDER:-nvidia}"
       NVIDIA_API_KEY: "${NVIDIA_API_KEY:?required}"
+      NVIDIA_CHAT_BASE_URL: "${NVIDIA_CHAT_BASE_URL:-https://integrate.api.nvidia.com/v1}"
+      NVIDIA_CHAT_MODEL: "${NVIDIA_CHAT_MODEL:-nvidia/nemotron-3.5-bolt-e4b}"
+      NVIDIA_EMBEDDING_BASE_URL: "${NVIDIA_EMBEDDING_BASE_URL:-https://integrate.api.nvidia.com/v1}"
+      NVIDIA_EMBEDDING_MODEL: "${NVIDIA_EMBEDDING_MODEL:-nvidia/nemotron-3-embed-1b}"
+      NVIDIA_RERANK_URL: "${NVIDIA_RERANK_URL:-https://ai.api.nvidia.com/v1/retrieval/nvidia/nemotron-3.5-rerank-8b/reranking}"
+      NVIDIA_RERANK_MODEL: "${NVIDIA_RERANK_MODEL:-nvidia/nemotron-3.5-rerank-8b}"
+      ALLOW_PUBLIC_REGISTRATION: "${ALLOW_PUBLIC_REGISTRATION:-true}"
+      METRICS_SCRAPE_TOKEN: "${METRICS_SCRAPE_TOKEN:?required}"
       SEED_DEMO: "false"
-    ports:
-      - "127.0.0.1:8000:8000"
+    expose:
+      - "8000"
     depends_on:
-      db:
+      migrate:
+        condition: service_completed_successfully
+      redis:
         condition: service_healthy
     restart: unless-stopped
     read_only: true
@@ -67,20 +103,42 @@ services:
     command: ["python", "-m", "app.activity.outbox_worker"]
     environment:
       ENV: production
-      DATABASE_URL: "postgresql://${POSTGRES_USER:?required}:${POSTGRES_PASSWORD:?required}@db:5432/${POSTGRES_DB:-financeai}"
+      DATABASE_URL: "postgresql+psycopg://${POSTGRES_USER:?required}:${POSTGRES_PASSWORD:?required}@db:5432/${POSTGRES_DB:-financeai}"
+      REDIS_URL: "redis://redis:6379"
       SECRET_KEY: "${SECRET_KEY:?required}"
+      EMBED_DIM: "${EMBED_DIM:-2048}"
+      EMBEDDING_PROVIDER: "${EMBEDDING_PROVIDER:-nvidia}"
+      LLM_PROVIDER: "${LLM_PROVIDER:-nvidia}"
+      RERANKER_PROVIDER: "${RERANKER_PROVIDER:-nvidia}"
+      NVIDIA_API_KEY: "${NVIDIA_API_KEY:?required}"
+      NVIDIA_EMBEDDING_BASE_URL: "${NVIDIA_EMBEDDING_BASE_URL:-https://integrate.api.nvidia.com/v1}"
+      NVIDIA_EMBEDDING_MODEL: "${NVIDIA_EMBEDDING_MODEL:-nvidia/nemotron-3-embed-1b}"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - "printf '%s' \"$$METRICS_SCRAPE_TOKEN\" > /tmp/metrics_token && exec /bin/prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/prometheus"
+    environment:
+      METRICS_SCRAPE_TOKEN: "${METRICS_SCRAPE_TOKEN:?required}"
+    volumes:
+      - ./infrastructure/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infrastructure/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports:
+      - "127.0.0.1:9090:9090"
     depends_on:
       - backend
     restart: unless-stopped
-    read_only: true
-  prometheus:
-    image: prom/prometheus:v2.53.0
-    volumes:
-      - ./infrastructure/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
-    ports:
-      - "127.0.0.1:9090:9090"
-    restart: unless-stopped
 volumes:
   db_data: {}
+  db_wal: {}
   caddy_data: {}
   caddy_config: {}

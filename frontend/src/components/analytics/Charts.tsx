@@ -410,7 +410,7 @@ export const CHART_PALETTE = [
 
 // Helper functions
 export const generateChartColors = (count: number, alpha = 1): string[] => {
-  const colors = [];
+  const colors: string[] = [];
   for (let i = 0; i < count; i++) {
     const color = CHART_PALETTE[i % CHART_PALETTE.length];
     if (alpha < 1) {

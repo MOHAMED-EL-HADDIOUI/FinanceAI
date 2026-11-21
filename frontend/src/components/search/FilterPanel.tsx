@@ -71,7 +71,11 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   };
 
   const handleStatusToggle = (status: string) => {
-    const current = filters.status || [];
+    const current = Array.isArray(filters.status)
+      ? filters.status
+      : filters.status
+      ? [filters.status]
+      : [];
     const updated = current.includes(status)
       ? current.filter(s => s !== status)
       : [...current, status];

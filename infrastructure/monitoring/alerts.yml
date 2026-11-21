@@ -1,0 +1,101 @@
+groups:
+  - name: financeai-availability-and-latency
+    rules:
+      - alert: FinanceAITargetDown
+        expr: up{job="financeai-backend"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "FinanceAI backend metrics target unreachable"
+          description: "Prometheus failed to scrape backend /metrics on {{ $labels.instance }} for 1m."
+
+      - alert: FinanceAIDatabaseDown
+        expr: financeai_db_up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL database connectivity failed"
+          description: "Backend health/metrics probe reported financeai_db_up == 0 for 1m."
+
+      - alert: FinanceAIHigh5xxErrorRate
+        expr: |
+          (
+            sum(rate(financeai_http_requests_total{status=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(financeai_http_requests_total[5m])), 0.001)
+          ) > 0.02
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "HTTP 5xx error ratio above 2%"
+          description: "FinanceAI HTTP 5xx ratio exceeded 2% over 5 minutes."
+
+      - alert: FinanceAIHighP95Latency
+        expr: histogram_quantile(0.95, sum(rate(financeai_http_request_duration_seconds_bucket[5m])) by (le)) > 2.0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "P95 HTTP latency above 2s"
+          description: "FinanceAI 95th-percentile HTTP latency exceeded 2.0s over 5 minutes."
+
+  - name: financeai-dependencies-and-async
+    rules:
+      - alert: FinanceAICircuitBreakerOpen
+        expr: financeai_circuit_breaker_open == 1
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "AI circuit breaker open ({{ $labels.circuit }})"
+          description: "Upstream dependency circuit {{ $labels.circuit }} is OPEN; degrade/fallback is active."
+
+      - alert: FinanceAIOutboxQueueBacklog
+        expr: financeai_outbox_events_pending > 100
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Outbox pending event backlog above 100"
+          description: "More than 100 events remain pending in event_outbox for 5 minutes."
+
+      - alert: FinanceAIBackupFailed
+        expr: financeai_backup_last_exit_code != 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL backup reported failure"
+          description: "Latest run of scripts/backup_postgres.sh exited non-zero."
+
+      - alert: FinanceAIBackupOverdue
+        expr: (time() - financeai_backup_last_success_timestamp_seconds) > 93600
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "PostgreSQL backup overdue (>26h)"
+          description: "No successful PostgreSQL backup recorded in the last 26 hours."
+
+  - name: financeai-security
+    rules:
+      - alert: FinanceAIAuthFailureSpike
+        expr: sum(rate(financeai_auth_failures_total[5m])) > 1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Elevated authentication failure rate"
+          description: "More than 1 auth failure/sec sustained for 2 minutes."
+
+      - alert: FinanceAIRateLimitSurge
+        expr: sum(rate(financeai_rate_limit_blocked_total[5m])) > 2
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Rate limiter blocking surge"
+          description: "More than 2 requests/sec blocked by sliding-window rate limiter."

@@ -5,8 +5,10 @@
  * Mobile-optimized header with hamburger menu, title, and actions
  */
 
+'use client';
+
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
 import { useIsMobile } from '../../hooks/useMediaQuery';
 import './MobileHeader.css';
 
@@ -66,7 +68,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
   className = '',
   children,
 }) => {
-  const navigate = useNavigate();
+  const router = useRouter();
   const isMobile = useIsMobile();
 
   // Don't render on desktop
@@ -78,7 +80,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
     if (onBack) {
       onBack();
     } else {
-      navigate(-1);
+      router.back();
     }
   };
 

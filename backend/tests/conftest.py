@@ -16,6 +16,15 @@ os.environ["DATABASE_URL"] = f"sqlite:///{_temp_db_path}"
 os.environ["EMBEDDING_PROVIDER"] = "hash"
 os.environ["LLM_PROVIDER"] = "none"
 
+@pytest.fixture(autouse=True)
+def reset_rate_limiter_per_test():
+    from app.core.ratelimit import reset as rl_reset
+
+    rl_reset()
+    yield
+    rl_reset()
+
+
 @pytest.fixture(scope="session", autouse=True)
 def clean_test_session():
     yield

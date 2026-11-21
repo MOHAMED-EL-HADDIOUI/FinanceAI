@@ -14,6 +14,7 @@
 
 import React from 'react';
 import type { SearchResult } from '../../hooks/useSearch';
+import { SafeHighlight } from './SafeHighlight';
 import './SearchResults.css';
 
 interface SearchResultsProps {
@@ -226,10 +227,9 @@ const ResultCard: React.FC<ResultCardProps> = ({ result, position, onClick }) =>
         <h3 className="result-title">{result.title}</h3>
         
         {/* Snippet with highlighting */}
-        <div
-          className="result-snippet"
-          dangerouslySetInnerHTML={{ __html: result.snippet }}
-        />
+        <div className="result-snippet">
+          <SafeHighlight text={result.snippet} />
+        </div>
         
         {/* Metadata */}
         <div className="result-metadata">

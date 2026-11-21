@@ -5,8 +5,10 @@
  * Horizontal swipe navigation between pages
  */
 
+'use client';
+
 import React, { useRef, useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
 import { useIsMobile } from '../../hooks/useMediaQuery';
 import './SwipeNavigation.css';
 
@@ -73,7 +75,7 @@ export const SwipeNavigation: React.FC<SwipeNavigationProps> = ({
   const [currentX, setCurrentX] = useState(0);
   const [translateX, setTranslateX] = useState(0);
   const isMobile = useIsMobile();
-  const navigate = useNavigate();
+  const router = useRouter();
 
   // Sync with controlled prop
   useEffect(() => {
@@ -168,7 +170,7 @@ export const SwipeNavigation: React.FC<SwipeNavigationProps> = ({
       }
 
       // Navigate
-      navigate(pages[newPage].path);
+      router.push(pages[newPage].path);
 
       // Haptic feedback
       if ('vibrate' in navigator) {
@@ -223,7 +225,7 @@ export const SwipeNavigation: React.FC<SwipeNavigationProps> = ({
               onClick={() => {
                 setActivePage(index);
                 if (onPageChange) onPageChange(index);
-                navigate(page.path);
+                router.push(page.path);
               }}
               aria-label={`Go to page ${index + 1}`}
               aria-current={index === activePage ? 'page' : undefined}

@@ -14,11 +14,11 @@ export { useInsights } from '../../hooks/useInsights';
 // Type exports for external use
 export type {
   DocumentInsight,
-  SentimentAnalysis,
+  Sentiment as SentimentAnalysis,
   TopicTag,
-  DocumentSuggestion,
-  QualityMetrics,
-  InsightStatistics,
-  InsightsState,
-  InsightsError
+  Suggestion as DocumentSuggestion,
+  Quality as QualityMetrics,
+  Statistics as InsightStatistics,
+  Summary,
+  Topics,
 } from '../../hooks/useInsights';

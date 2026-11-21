@@ -7,7 +7,7 @@ import React from 'react';
 import styles from './Button.module.css';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'success';
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'success' | 'outline' | 'default' | 'link';
   size?: 'sm' | 'md' | 'lg' | 'xl';
   loading?: boolean;
   icon?: React.ReactNode;
@@ -31,9 +31,17 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     },
     ref
   ) => {
+    const resolvedVariant =
+      variant === 'outline'
+        ? 'secondary'
+        : variant === 'default'
+        ? 'primary'
+        : variant === 'link'
+        ? 'ghost'
+        : variant;
     const classes = [
       styles.button,
-      styles[variant],
+      styles[resolvedVariant],
       styles[size],
       fullWidth && styles.fullWidth,
       loading && styles.loading,

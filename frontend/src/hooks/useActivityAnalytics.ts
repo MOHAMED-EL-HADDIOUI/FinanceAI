@@ -6,6 +6,7 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import { api } from '../lib/api';
+import { apiFetch } from '@/services/api';
 
 export interface AnalyticsSummary {
   total_events: number;
@@ -130,7 +131,7 @@ export const useActivityAnalytics = (
         { params }
       );
 
-      setAnalytics(response);
+      setAnalytics(response.data);
       setCurrentParams({ startDate, endDate, groupBy });
     } catch (err) {
       console.error('Failed to load analytics:', err);
@@ -158,7 +159,7 @@ export const useActivityAnalytics = (
         }
       );
 
-      return response;
+      return response.data;
     } catch (err) {
       console.error('Failed to get user summary:', err);
       throw err;
@@ -174,13 +175,12 @@ export const useActivityAnalytics = (
     limit: number = 1000
   ) => {
     try {
-      const response = await fetch(
-        `/api/activity-feed/export?organization_id=${organizationId}`,
+      const response = await apiFetch(
+        `/activity-feed/export?organization_id=${organizationId}`,
         {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${localStorage.getItem('token')}`
           },
           body: JSON.stringify({
             format,
@@ -232,13 +232,10 @@ export const useActivityAnalytics = (
 
       const queryString = new URLSearchParams(params).toString();
       
-      const response = await fetch(
-        `/api/activity-feed/export/analytics?${queryString}`,
+      const response = await apiFetch(
+        `/activity-feed/export/analytics?${queryString}`,
         {
           method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${localStorage.getItem('token')}`
-          }
         }
       );
 

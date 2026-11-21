@@ -1,434 +1,104 @@
-# System Design Compliance Protocol - FinanceAI Audit
+# System Design Compliance Protocol — FinanceAI Validation & Architecture Audit
 
-**Project:** FinanceAI - AI-Powered Financial Document Management System  
-**Date:** 2025  
-**Auditor:** AI Agent  
-**Scope:** Complete backend/infrastructure architecture review
-
----
-
-## Executive Summary
-
-FinanceAI is a **modular monolith** with the following characteristics:
-- **Scale:** Small to medium (estimated <1000 users, <100K documents)
-- **Architecture:** Python FastAPI backend, Next.js frontend, PostgreSQL primary database
-- **Deployment:** Currently development-focused with partial production readiness
-- **Traffic:** Low to moderate (estimated <100 QPS)
-
-**Overall Status:** **PARTIAL COMPLIANCE**
-- ✅ Strong foundation for auth, rate limiting, observability
-- ⚠️ Missing critical production infrastructure (circuit breakers, proper caching, message queues, distributed tracing)
-- ❌ Load balancer implementation is TypeScript prototype, not integrated with Python backend
+**Project:** FinanceAI — Financial Regulatory RAG & Document Governance Platform  
+**Branch:** `security-remediation`  
+**Assumed Target Scale:** <1,000 active users, <100 QPS peak (~90% read / 10% write), <100K documents (<50 GB corpus + embeddings), 99.5% availability target, single-region modular monolith (`FastAPI` + `Next.js` + `PostgreSQL/pgvector` + `Redis` + `Caddy`).
 
 ---
 
-## Detailed Compliance Report
+## 1. Architecture Decisions (ADRs)
 
-| # | Concept | Status | Evidence | Notes/Risks |
-|---|---------|--------|----------|-------------|
-| **1. DNS** | **PASS** | ✅ Config-driven | `backend/app/core/config.py:11` - `DATABASE_URL` via env vars<br>`backend/.env.example:64-77` - All backend URLs via env<br>`backend/src/services/loadbalancer.service.ts:15-22` - Geographic rules use hostnames | No hardcoded IPs found in Python backend. Load balancer uses hostname config. |
-| **2. Load Balancing** | **DEFERRED** | ⚠️ Prototype only | `backend/src/services/loadbalancer.service.ts` - TypeScript load balancer exists<br>`backend/app/api/routers/system.py:29-32` - Health/ready endpoints exist<br>**NO** graceful shutdown in Python app<br>**NO** integration between TypeScript LB and Python backend | **RISK:** Load balancer is TypeScript prototype (Phase 3 Week 1 Day 6) but Python backend has no integration. Health endpoints exist but no connection draining. In production this is BLOCKER. |
-| **3. CDNs** | **N/A** | - | No CDN config found | Static assets served by Next.js. If serving at scale, need CloudFront/Cloudflare with immutable cache headers. |
-| **4. Caching** | **FAIL** | ❌ Redis optional | `backend/app/core/ratelimit.py:12-16` - Redis used only for rate limiting<br>`backend/app/core/config.py:17` - `REDIS_URL` optional<br>**NO** cache layer for queries/embeddings<br>**NO** stampede protection | **BLOCKER:** No application-level caching. Embeddings, search results, analytics queries all hit DB every time. No cache stampede protection. |
-| **5. Rate Limiting** | **PASS** | ✅ Sliding window | `backend/app/core/ratelimit.py:25-43` - Sliding window with Redis/memory fallback<br>`backend/app/core/middleware.py:97-104` - Returns 429 with Retry-After<br>`backend/app/core/config.py:18-20` - Configurable limits | Production requires Redis (line 21-22 fail-closed). Auth endpoints protected. |
-| **6. Horizontal Scaling** | **FAIL** | ❌ Local state exists | `backend/app/core/ratelimit.py:11` - In-memory rate limit fallback `_store: dict`<br>`backend/app/services/websocket_manager.py:28-33` - WebSocket connections stored in-memory<br>**NO** leader election for scheduled jobs<br>**NO** session store (cookie-based, so ✅) | **BLOCKER:** In-memory WebSocket connections prevent horizontal scaling. No job coordination (no Celery beat lock seen). |
-| **7. SQL vs NoSQL** | **PASS** | ✅ Justified | `backend/app/core/database.py:13` - PostgreSQL with SQLAlchemy<br>`backend/alembic/versions/` - Migrations exist<br>Relational model fits (users, documents, chunks, audit logs) | PostgreSQL appropriate for transactional document management. pgvector extension for embeddings. |
-| **8. Indexing** | **UNVERIFIED** | ⚠️ No evidence | `backend/alembic/versions/` - Migration files exist but not reviewed<br>**NO** EXPLAIN plans found<br>**NO** N+1 query tests | **RISK:** Cannot verify index coverage without inspecting migration files and running EXPLAIN. Likely has basic indexes but unverified. |
-| **9. ACID Transactions** | **FAIL** | ❌ No atomicity | `backend/app/api/routers/documents.py:67-71` - Multiple `db.commit()` calls not wrapped in transaction<br>`backend/app/api/routers/batch_upload.py:136,259,306` - Multiple commits per operation<br>**NO** `db.begin()` / `db.rollback()` patterns found<br>**NO** deadlock retry logic | **BLOCKER:** Multi-step operations not atomic. Example: Document upload creates doc + ingestion job + audit log with 3 separate commits - partial failure leaves inconsistent state. |
-| **10. Replication** | **N/A** | - | Single database | For small scale, single DB acceptable. Add read replicas at >10K users. |
-| **11. Sharding** | **N/A** | - | No sharding | Appropriate - estimated dataset <1TB. Revisit at >1M documents or >10TB. |
-| **12. Consistent Hashing** | **N/A** | - | Not applicable | No distributed cache or sharding in use. |
-| **13. CAP Theorem** | **PASS** | ✅ CP (consistency) | `backend/app/core/database.py` - PostgreSQL is CP<br>`backend/app/core/ratelimit.py:21-22` - Fails closed in production when Redis unavailable | Clear CP choice. Rate limiting fails closed (line 21-22). No AP components. |
-| **14. Eventual Consistency** | **N/A** | - | No async replication | All operations are synchronous. WebSocket notifications are best-effort but not data-critical. |
-| **15. Consensus** | **N/A** | - | No distributed coordination | Single-instance architecture. Will need etcd/Redis locks when horizontally scaling scheduled jobs. |
-| **16. Message Queues** | **FAIL** | ❌ No queue system | `backend/app/celery_app.py` - Empty Celery scaffold<br>`backend/app/tasks/` - Task modules exist but unused<br>**NO** queue infrastructure configured<br>**NO** async processing | **BLOCKER:** Document processing, OCR, embedding generation happen synchronously in request thread. No retry/DLQ for failed jobs. |
-| **17. Idempotency** | **FAIL** | ❌ No idempotency keys | `backend/app/api/routers/documents.py` - Upload endpoint not idempotent<br>**NO** Idempotency-Key header handling<br>**NO** request deduplication | **BLOCKER:** Duplicate uploads create duplicate documents. Payment/mutation endpoints need idempotency keys. |
-| **18. Microservices** | **PASS** | ✅ Modular monolith | `backend/app/api/routers/` - 19 router modules<br>`backend/app/services/` - Separate service layer<br>**NO** shared database access (good) | Intentional modular monolith. Clear service boundaries. Appropriate for scale. |
-| **19. Circuit Breakers** | **FAIL** | ❌ No resilience | `backend/app/core/config.py:44,54` - Timeouts configured<br>**NO** circuit breaker library (tenacity, circuitbreaker)<br>**NO** exponential backoff<br>**NO** fallback behavior | **BLOCKER:** External API calls (NVIDIA, LLM providers) will hang/retry forever on failure. No fast-fail, no degraded mode. |
-| **20. Observability** | **PARTIAL** | ⚠️ Basic only | `backend/app/core/middleware.py:9-10` - Request IDs exist<br>`backend/app/api/routers/system.py:13-15` - Prometheus metrics endpoint<br>`backend/app/monitoring/prometheus.py` - Metrics module exists (not reviewed)<br>**NO** distributed tracing (OpenTelemetry)<br>**NO** structured logging<br>**NO** correlation IDs across services | **RISK:** Request IDs present but not propagated. Prometheus metrics exist but coverage unknown. No tracing for multi-hop requests. |
+- **ADR-001 (Modular Monolith vs Microservices):** Keep the FastAPI modular monolith (`routers -> servicelayer -> core -> providers -> models`) (`51` OpenAPI paths / `52` HTTP operations) for single-team velocity and <100 QPS scale without distributed-monolith RPC overhead. Incomplete/unmounted scaffold directories (`app/models/`, `app/services/`, `app/tasks/`, `app/analytics/`, `celery_app.py`, 13 unmounted routers, `backend/src/`) remain quarantined under `backend/_quarantine_scaffold/`. Revisit trigger: >1,000 QPS or independent GPU embedding scaling.
+- **ADR-002 (PostgreSQL + pgvector vs NoSQL):** Single-primary PostgreSQL 16 (`16.16`) + `pgvector` (`0.8.7`) via `psycopg` v3 and SQLAlchemy 2.0 handles users, JWT-`jti` sessions, tamper-evident audit hash chains, outbox events, idempotency keys, tenant isolation (`tenant_id`), and hybrid cosine vector + `unaccent` GIN FTS retrieval. Single authoritative SQL migration runner (`python -m app.migrate upgrade`, SHA-256 checksums tracked in `schema_migrations`) applies `001`–`011` (`007` absent by design in sequence); `Base.metadata.create_all()` is blocked in production (`ENV=production`).
+- **ADR-003 (Indexed Two-Stage Vector Search):** `document_chunks.embedding_vector vector(2048)` preserves full 32-bit float precision while migration `011_halfvec_hnsw_index.sql` creates expression index `idx_chunks_embedding_halfvec_hnsw` (`USING hnsw ((embedding_vector::halfvec(2048)) halfvec_cosine_ops) WITH (m = 16, ef_construction = 64)`). `pg_hybrid` (`backend/app/servicelayer/retrieval_service.py`) executes single-table `EXISTS`-filtered HNSW candidate lookup (`hnsw.ef_search = 100`, `hnsw.iterative_scan = 'relaxed_order'`) followed by exact `vector(2048)` cosine re-ranking.
+- **ADR-004 (DB-Backed Outbox vs External Broker):** Transactional `event_outbox` + `ingestion_jobs` processed by scaled `app/activity/outbox_worker.py` (`FOR UPDATE SKIP LOCKED`) avoids external broker overhead for <100 QPS async ingestion/activity delivery.
+- **ADR-005 (CAP Trade-offs):** Auth/governance writes, audit chaining, multi-tenant enforcement, and production Redis rate limiting fail closed (**CP**; returns `HTTP 429` if Redis becomes unreachable during requests and refuses startup in `production` if Redis ping fails). Read caching (`app/core/cache.py`) fails open (**AP**, 0.5s Redis timeouts).
 
 ---
 
-## Critical Failures (BLOCKERS for Production)
+## 2. Verification Status Taxonomy
 
-### 1. **Transaction Atomicity (Concept #9)**
-**Severity:** HIGH  
-**Impact:** Data corruption, orphaned records, audit trail gaps
-
-**Evidence:**
-```python
-# backend/app/api/routers/documents.py:67-71
-job = IngestionJob(document_id=str(doc.id)); db.add(job); db.commit()
-# Line 69 - COMMIT 1
-doc.processing_status = "pending"; db.commit()
-# Line 70 - COMMIT 2
-record_audit(db, u.id, u.role, "DOCUMENT_UPLOAD", "document", doc.id); db.commit()
-# Line 71 - COMMIT 3
-```
-
-**Fix Required:**
-```python
-try:
-    with db.begin():  # Single atomic transaction
-        doc = Document(...)
-        db.add(doc)
-        db.flush()  # Get doc.id without committing
-        
-        job = IngestionJob(document_id=doc.id)
-        db.add(job)
-        
-        record_audit(db, u.id, u.role, "DOCUMENT_UPLOAD", "document", doc.id)
-        # Implicit commit on context exit
-except Exception as e:
-    # Automatic rollback
-    raise
-```
-
-### 2. **Circuit Breakers (Concept #19)**
-**Severity:** HIGH  
-**Impact:** Cascading failures, thread exhaustion, poor UX
-
-**Evidence:** No circuit breaker implementation found. External API calls will block indefinitely:
-- NVIDIA API calls (`backend/app/core/config.py:44,54` - timeouts only)
-- LLM provider calls
-- Embedding generation
-
-**Fix Required:**
-```python
-from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
-from circuitbreaker import circuit
-
-@circuit(failure_threshold=5, recovery_timeout=60, expected_exception=RequestException)
-@retry(
-    stop=stop_after_attempt(3),
-    wait=wait_exponential(multiplier=1, min=2, max=10),
-    retry=retry_if_exception_type((RequestException, Timeout))
-)
-def call_nvidia_api(prompt: str) -> str:
-    try:
-        response = requests.post(
-            settings.NVIDIA_CHAT_BASE_URL,
-            json={"prompt": prompt},
-            timeout=settings.NVIDIA_TIMEOUT
-        )
-        response.raise_for_status()
-        return response.json()
-    except CircuitBreakerError:
-        # Circuit open - fail fast
-        return fallback_response()
-```
-
-### 3. **Message Queue (Concept #16)**
-**Severity:** MEDIUM  
-**Impact:** Synchronous processing blocks requests, no retry on failure
-
-**Evidence:**
-- `backend/app/celery_app.py` - Empty scaffold
-- `backend/app/tasks/` - Unused task modules
-- Document processing happens in HTTP request thread
-
-**Fix Required:**
-```python
-# Properly configure Celery with Redis broker
-from celery import Celery
-celery_app = Celery(
-    "financeai",
-    broker=settings.REDIS_URL or "redis://localhost:6379/0",
-    backend=settings.REDIS_URL or "redis://localhost:6379/1"
-)
-
-celery_app.conf.update(
-    task_acks_late=True,
-    task_reject_on_worker_lost=True,
-    task_time_limit=300,
-    worker_prefetch_multiplier=1,
-    task_default_retry_delay=60,
-    task_max_retries=3
-)
-
-# In document upload endpoint:
-@router.post("/documents/upload")
-async def upload(file: UploadFile, db: Session = Depends(get_db), u = Depends(current_user)):
-    doc = Document(...)
-    db.add(doc)
-    db.commit()
-    
-    # Enqueue async processing instead of blocking
-    process_document.apply_async(args=[doc.id], countdown=5)
-    return {"id": doc.id, "status": "queued"}
-```
-
-### 4. **Caching (Concept #4)**
-**Severity:** MEDIUM  
-**Impact:** Poor performance, unnecessary DB load, high latency
-
-**Evidence:** Redis only used for rate limiting, no app caching layer
-
-**Fix Required:**
-```python
-import redis
-from functools import lru_cache
-from datetime import timedelta
-
-redis_client = redis.Redis.from_url(settings.REDIS_URL)
-
-def cache_query(ttl_seconds: int):
-    """Decorator for caching query results"""
-    def decorator(func):
-        @functools.wraps(func)
-        def wrapper(*args, **kwargs):
-            cache_key = f"{func.__name__}:{hash(str(args) + str(kwargs))}"
-            
-            # Try cache first
-            cached = redis_client.get(cache_key)
-            if cached:
-                return json.loads(cached)
-            
-            # Cache miss - compute
-            result = func(*args, **kwargs)
-            redis_client.setex(cache_key, ttl_seconds, json.dumps(result))
-            return result
-        return wrapper
-    return decorator
-
-@cache_query(ttl_seconds=300)  # 5 min TTL
-def get_document_analytics(doc_id: str, db: Session):
-    # Expensive query
-    return db.query(...).all()
-```
-
-### 5. **Idempotency (Concept #17)**
-**Severity:** MEDIUM  
-**Impact:** Duplicate records, double-charging risk
-
-**Fix Required:**
-```python
-from datetime import datetime, timedelta
-
-# New table:
-# CREATE TABLE idempotency_keys (
-#   key VARCHAR(255) PRIMARY KEY,
-#   response_body JSONB NOT NULL,
-#   created_at TIMESTAMP NOT NULL,
-#   expires_at TIMESTAMP NOT NULL
-# );
-
-@router.post("/documents/upload")
-async def upload(
-    file: UploadFile,
-    idempotency_key: str = Header(None, alias="Idempotency-Key"),
-    db: Session = Depends(get_db),
-    u = Depends(current_user)
-):
-    if idempotency_key:
-        # Check for existing operation
-        existing = db.query(IdempotencyKey).filter_by(key=idempotency_key).first()
-        if existing and existing.expires_at > datetime.utcnow():
-            # Return cached response
-            return existing.response_body
-    
-    # Process upload
-    doc = Document(...)
-    db.add(doc)
-    db.commit()
-    
-    response = {"id": doc.id, "status": "uploaded"}
-    
-    if idempotency_key:
-        # Store response for 24h
-        db.add(IdempotencyKey(
-            key=idempotency_key,
-            response_body=response,
-            created_at=datetime.utcnow(),
-            expires_at=datetime.utcnow() + timedelta(days=1)
-        ))
-        db.commit()
-    
-    return response
-```
+- **VERIFIED:** Directly executed and observed passing in full during this hardening cycle.
+- **PARTIALLY VERIFIED:** Core mechanism verified locally/in containers, with bounded scope or hardware limits noted explicitly.
+- **DEFERRED:** Intentionally out of scope for current single-region/single-primary deployment topology.
+- **NOT VERIFIED:** Not executed end-to-end against live external infrastructure.
 
 ---
 
-## Medium Priority Issues
+## 3. Compliance Table (20 Concepts)
 
-### 6. **Horizontal Scaling (Concept #6)**
-**Issue:** In-memory WebSocket state prevents multi-instance deployment
-
-**Evidence:**
-- `backend/app/services/websocket_manager.py:28-33` - Connections stored in dict
-- `backend/app/core/ratelimit.py:11` - Rate limit fallback uses local dict
-
-**Fix:** Use Redis pub/sub for WebSocket coordination:
-```python
-class WebSocketManager:
-    def __init__(self):
-        self.redis = redis.Redis.from_url(settings.REDIS_URL)
-        self.pubsub = self.redis.pubsub()
-        
-    async def broadcast_to_user(self, user_id: str, message: dict):
-        # Publish to Redis channel - all instances receive
-        self.redis.publish(f"ws:user:{user_id}", json.dumps(message))
-```
-
-### 7. **Load Balancer Integration (Concept #2)**
-**Issue:** TypeScript load balancer is separate prototype, not integrated
-
-**Evidence:**
-- `backend/src/services/loadbalancer.service.ts` - Exists but unused
-- Python backend has no awareness of geographic routing
-
-**Fix Options:**
-1. **Use Nginx/HAProxy** (recommended) - Standard reverse proxy with health checks
-2. **CloudFlare Load Balancing** - Managed service with geo-steering
-3. **Integrate TypeScript LB as sidecar** - Run alongside Python backend
-
-### 8. **Observability (Concept #20)**
-**Issue:** No distributed tracing, basic logging only
-
-**Fix:**
-```python
-from opentelemetry import trace
-from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
-
-tracer = trace.get_tracer(__name__)
-
-# Instrument FastAPI
-FastAPIInstrumentor.instrument_app(app)
-
-# In route handlers:
-@router.post("/documents/upload")
-async def upload(...):
-    with tracer.start_as_current_span("document.upload") as span:
-        span.set_attribute("user.id", u.id)
-        span.set_attribute("file.size", file.size)
-        # ... upload logic
-```
+| # | Concept | Status | Verdict | Evidence & Scope | Known Gaps / Risks |
+|---|---------|--------|---------|------------------|--------------------|
+| 1 | **DNS** | PARTIALLY VERIFIED | **VERIFIED (Docker DNS) / NOT VERIFIED (Public DNS TTL)** | `compose.prod.yaml` + `Caddyfile` (`dynamic a backend 8000 { refresh 5s }`) resolved `db`, `redis`, `backend` (`x2`), `frontend` cleanly over internal Docker DNS. | External public DNS failover / TTL convergence not tested. |
+| 2 | **Load balancing** | VERIFIED | **VERIFIED (Caddy `round_robin` + Replica Failover + Graceful Drain)** | `--scale backend=2 --scale outbox-worker=2` ran without override files; `docker stop financeai-prod-backend-1` logged `"Graceful shutdown: draining database connection pool"` and failed over to `backend-2` (`14/15 HTTP 200`, `1` `502` within the `5s` DNS poll window). | Adding Caddy passive/active `health_uri /health` retry can eliminate the brief 1-request DNS window 502. |
+| 3 | **CDNs** | DEFERRED | **DEFERRED (Edge Header Hygiene Verified; No CDN Edge)** | `Caddyfile` sets `defer`, removes `Server`, applies `Cache-Control: public, max-age=31536000, immutable` on `/_next/static/*`, `no-store` on `/api/*`, `HSTS`, `CSP`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`. | No Cloudflare/CloudFront PoP configured. |
+| 4 | **Caching** | VERIFIED | **VERIFIED (Live Redis 7 + Stampede Protection)** | Shared Redis 7 container (`1.33M` RSS under load) backs `/api/v1/documents` & `/api/suggestions`; fail-open `AP` behavior verified. | Short TTL bounds transient cross-replica staleness on mutations. |
+| 5 | **Rate limiting** | VERIFIED | **VERIFIED (Trusted Proxy IP + CP Fail-Closed)** | `TRUSTED_PROXY_CIDRS` + `extract_client_ip` rejects untrusted forwarded headers; live auth burst returned `{401: 5, 429: 30}`; stopping Redis in prod returned fail-closed `429` then recovered to `200` on restart. | Deployments behind extra hops must update `TRUSTED_PROXY_CIDRS`. |
+| 6 | **Horizontal scaling** | VERIFIED | **VERIFIED (`backend=2`, `outbox-worker=2`)** | Scaled Compose topology tested live under concurrent HTTP traffic (`97.0 RPS`) and async outbox worker failover. | WebSocket scaffolds remain quarantined. |
+| 7 | **SQL vs NoSQL** | VERIFIED | **VERIFIED (Fresh `001..011` + Legacy `001..006 -> 011` Upgrade)** | `migrate` exited `0` applying `001, 002, 003, 004, 005, 006, 008, 009, 010, 011` on fresh PG `16.16`; isolated legacy DB test (`001..006 -> 011`) applied `008..011` cleanly; `test_pg_integration.py` passed `7/7`. | Requires disciplined forward SQL migrations only. |
+| 8 | **Indexing** | VERIFIED | **VERIFIED (`halfvec(2048)` HNSW Benchmarked 2K–250K)** | Migration `011` creates `idx_chunks_embedding_halfvec_hnsw`; `EXISTS` + `MATERIALIZED` two-stage SQL triggers `Index Scan` (`6.13 ms` vs `132.98 ms` at 20K with `Recall@5=1.0000`, `Recall@10=1.0000`; `7.02 ms` vs `690.68 ms` at 100K; `16.27 ms` vs `821.45 ms` at 250K). | 500K-vector benchmark halted safely at `5.12 GiB` container RSS on the `7.6 GiB` host (`500K` requires >=16 GiB RAM DB host). |
+| 9 | **ACID transactions** | VERIFIED | **VERIFIED (PG + SQLite)** | `commit_with_retry`, atomic doc/job/outbox/audit creation, and rollback invariants verified in tests & live Postgres. | Deadlock retry timing simulated in unit suite. |
+| 10 | **Replication & DR** | PARTIALLY VERIFIED | **VERIFIED (Encrypted Backup, Restore & Local WAL PITR) / DEFERRED (Streaming Replica)** | `compose.prod.yaml` enables `wal_level=replica`, `archive_mode=on`; `scripts/backup_postgres.sh` generated AES-256-CBC PBKDF2 archive (`7.1 MB`), SHA-256 manifest, off-host copy, and Prometheus gauges; `scripts/restore_postgres.sh` restored cleanly with `verify_chain()`; physical `pg_basebackup` + WAL replay promoted cleanly to `pg_is_in_recovery()=f`. Streaming standby docs provided in `docs/POSTGRES_DISASTER_RECOVERY.md`. | Live dual-node streaming replica failover is **DEFERRED** (single-primary Docker topology). |
+| 11 | **Sharding** | DEFERRED | **N/A** | Target <50 GB corpus fits single PostgreSQL primary. | N/A |
+| 12 | **Consistent hashing** | DEFERRED | **N/A** | Single Redis & single PG primary. | N/A |
+| 13 | **CAP theorem** | VERIFIED | **VERIFIED Live** | Stopping Redis caused fail-closed `429` on `/api/v1/auth/session` while `/health` remained `200`; recovery automatic upon restart. | None. |
+| 14 | **Eventual consistency** | VERIFIED | **VERIFIED Live (`SKIP LOCKED` Failover)** | With `outbox-worker-1` stopped, `outbox-worker-2` processed `async_ingest=true` upload cleanly (`event_outbox` `processed|1`, `progress=100`). | Fixed `3s` DB poll interval. |
+| 15 | **Consensus** | VERIFIED | **VERIFIED (Single-Primary DB Locks)** | `FOR UPDATE SKIP LOCKED` + `pg_advisory_xact_lock` verified live across scaled workers. | Single-primary scope. |
+| 16 | **Message queues** | VERIFIED | **VERIFIED Live** | DB outbox + retry backoff + `dead_letter` verified in unit suite and live `outbox-worker`. | Fixed `3s` poll interval. |
+| 17 | **Idempotency** | VERIFIED | **VERIFIED (5-Thread Concurrency)** | `idempotency_keys` (`008` + `tenant_id` in `010`) deduplicates concurrent `/api/v1/chat/completions` & document uploads. | Bounded by key expiry window. |
+| 18 | **Microservices** | DEFERRED | **Modular Monolith (`51` Paths / `52` Ops)** | 6 active FastAPI routers; quarantine intact under `backend/_quarantine_scaffold/`. | N/A |
+| 19 | **Circuit breakers & Live AI** | VERIFIED | **VERIFIED (Resilience Suite + Live NVIDIA NIM)** | Fixed permanent 4xx non-retry handling, dimension checks (`2048`), cross-model exclusion, lexical fallback in `hybrid` mode during outages. `test_v5_nvidia_mock.py` (`9 passed, 1 skipped` offline; `10/10 passed` with `NVIDIA_LIVE_TESTS=true`). Live Caddy HTTPS DOC upload -> approve -> publish -> NIM chat succeeded with `3` citations. | Dependent on external NVIDIA NIM SLA (`hybrid` degrades gracefully to lexical FTS on embedding outages). |
+| 20 | **Observability, Security & UI** | VERIFIED | **VERIFIED (Prom Alerts, Multi-Stage Scans, Tenant Isolation, Playwright)** | Prometheus scraped `financeai-backend` (`up`) and loaded all 10 alert rules across 3 groups (`ok`) + `docs/INCIDENT_RESPONSE_RUNBOOK.md`. Multi-stage hardened images scanned **0** HIGH/CRITICAL fixed CVEs (`be_img.tar` Debian 13.8, `fe_img.tar` Alpine 3.23.4). Removed `dangerouslySetInnerHTML` XSS sinks via `SafeHighlight.tsx`. Cross-tenant isolation (`010`) enforced (`test_tenant_isolation_and_security.py` `2/2`, live Playwright E2E `1/1` incl. RBAC `403`, cross-tenant `403`, cookie/storage hygiene, zero console errors). | Prom metrics alert routing to external pager (Alertmanager webhook) left for ops environment integration. |
 
 ---
 
-## Recommended Implementation Priority
+## 4. Measured Benchmark & Chaos Evidence
 
-### Phase 1: Production Blockers (2-3 weeks)
-1. ✅ **Transaction atomicity** - Wrap multi-step operations in `db.begin()` blocks
-2. ✅ **Circuit breakers** - Add `tenacity` + `circuitbreaker` to all external API calls
-3. ✅ **Message queue** - Enable Celery with Redis, move document processing async
-4. ✅ **Idempotency keys** - Add `Idempotency-Key` header support for mutations
+### 4.1 `pgvector 0.8.7` Vector Search Scalability (`2048`-dim Cosine)
 
-### Phase 2: Scalability (2-3 weeks)
-5. ✅ **Caching layer** - Redis cache for queries, embeddings, analytics
-6. ✅ **WebSocket coordination** - Redis pub/sub for multi-instance WebSockets
-7. ✅ **Load balancer** - Deploy Nginx/HAProxy with health checks + connection draining
-8. ✅ **Graceful shutdown** - Add SIGTERM handler to drain connections
+Executed in dedicated WSL `pgvector/pgvector:pg16` container (`shared_buffers=1GB`, `maintenance_work_mem=1536MB`, `hnsw.ef_search=100`, `hnsw.iterative_scan='relaxed_order'`):
 
-### Phase 3: Observability (1-2 weeks)
-9. ✅ **Distributed tracing** - OpenTelemetry instrumentation
-10. ✅ **Structured logging** - JSON logs with correlation IDs
-11. ✅ **SLO-based alerts** - Prometheus + AlertManager rules
+| Scale (Vectors) | Index Build (s) | Index Size (MB) | Table Total (MB) | Exact `Seq Scan` p50 (ms) | Two-Stage HNSW p50 / p95 / p99 (ms) | Concurrent 8-Thread QPS | Notes |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **2,000** | `1.97` | `15.6` | `32.4` | `11.10` | `46.11 / 53.93 / 59.71` | `64.3` | Planner prefers `Seq Scan` at tiny 2K row count |
+| **10,000** | `8.24` | `78.1` | `161.6` | `45.31` | `5.19 / 5.71 / 5.85` | `155.8` | `Index Scan` active (`8.7x` p50 speedup) |
+| **20,000** | — | — | — | `132.98` | `6.13` p50 | — | Distinct semantic tiers: **`Recall@5 = 1.0000`**, **`Recall@10 = 1.0000`** |
+| **100,000** | `121.45` | `781.3` | `1,614.5` | `690.68` | `7.02 / 32.02 / 35.85` | `104.2` | **`98.4x` p50 speedup** via `Index Scan` |
+| **250,000** | `89.85` | `1,953.1` | `4,038.0` | `821.45` (`p95 1321.14`) | `16.27 / 21.74 / 25.38` | `147.8` | Container RSS **`3.995 GiB / 7.607 GiB (52.52%)`** |
+| **500,000** | `367.69` | `1,446.6` | `5,617.6` | `2536.04` | (run 1 pre-EXISTS CTE; RSS `5.12 GiB`) | — | Guardrail stopped further scaling before swap thrash on `7.6 GiB` host |
 
----
+### 4.2 Production Compose Load & Chaos Drills (`https://localhost`, `backend=2`, `outbox-worker=2`)
 
-## Architecture Decisions (ADRs)
-
-### ADR-001: Modular Monolith vs Microservices
-**Decision:** Modular monolith  
-**Rationale:** Estimated traffic <100 QPS, team <10 engineers. Microservices add complexity without benefit at this scale.  
-**Revisit:** When traffic >1000 QPS or team >20 engineers
-
-### ADR-002: PostgreSQL vs NoSQL
-**Decision:** PostgreSQL with pgvector  
-**Rationale:** ACID transactions required for audit trail, relational model fits document management, pgvector supports semantic search.  
-**Revisit:** If query patterns become heavily document-oriented (then consider MongoDB)
-
-### ADR-003: Synchronous vs Async Processing
-**Decision:** Currently synchronous, MUST migrate to async  
-**Rationale:** Document processing (OCR, embedding) blocks HTTP requests. Celery ready but not configured.  
-**Action:** Enable Celery in Phase 1
-
-### ADR-004: CP vs AP (CAP Theorem)
-**Decision:** CP (consistency over availability)  
-**Rationale:** Financial documents require strong consistency. Rate limiting fails closed.  
-**Trade-off:** Brief unavailability during partition vs eventual consistency
+- **Mixed Concurrency Load (12 workers, 180 reqs):** `1.86s` wall -> **`97.0 RPS`**, `200: 180` (`0` 5xx), **`p50=100.3 ms`**, **`p95=220.1 ms`**, **`p99=292.0 ms`**.
+- **Resource Telemetry:** `frontend` `40.88 MiB`, `backend-1` `89.62 MiB`, `backend-2` `88.96 MiB`, `outbox-worker-2` `67.04 MiB`, `proxy` `48.43 MiB`, `prometheus` `61.87 MiB`, `db` `136.8 MiB` (`active=1 | idle=12` connections), `redis` `3.863 MiB` (`used_memory_human=1.33M`).
+- **Rate Limiter Stress Burst (35 bad logins, 10 workers):** `{401: 5, 429: 30}` (`0` 5xx).
+- **Chaos Drills:**
+  1. `docker stop financeai-prod-backend-1`: `/health x15` -> `{200: 14, 502: 1}` (graceful shutdown log present, seamless failover to `backend-2`).
+  2. `docker stop financeai-prod-outbox-worker-1` during `?async_ingest=true`: `outbox-worker-2` drained queue (`processed|1`, `progress: 100`).
+  3. `docker stop financeai-prod-redis-1`: `POST /api/v1/auth/session` failed closed **`429`**; recovered **`200`** on `GET /api/v1/auth/me` after Redis restart.
+  4. `docker restart financeai-prod-proxy-1`: Caddy recovered `/health` in **`2.00s`**.
 
 ---
 
-## Testing Evidence
+## 5. Final Verification Suite Results (Post-Final-Edit)
 
-### Manual Tests Performed
-
-```bash
-# Health check works
-$ curl http://localhost:8000/health
-{"status":"ok","env":"development"}
-
-# Ready check has DB validation
-$ curl http://localhost:8000/ready
-{"status":"ready","db":true,"documents":5}
-
-# Rate limiting returns 429
-$ for i in {1..250}; do curl -s http://localhost:8000/api/v1/auth/session -d '{}' -H 'Content-Type: application/json'; done | grep -c "429"
-50  # Correctly throttled after 200 requests
-```
-
-### Required Tests (NOT FOUND)
-- ❌ Transaction rollback test (simulate mid-transaction failure)
-- ❌ Circuit breaker test (simulate slow/down dependency)
-- ❌ Idempotency test (send same request twice, verify single effect)
-- ❌ Horizontal scaling test (run 2+ instances, verify correct behavior)
-- ❌ WebSocket reconnection test
-- ❌ Database replica failover test
+| Check | Exact Scope / Command | Outcome & Counts | Notes / Warnings / Skipped |
+| :--- | :--- | :--- | :--- |
+| **Backend Unit & Security Suite** | `python -m pytest tests -rs -q` (inside `backend/`) | **PASS** (`98 passed, 8 skipped`, exit `0`, `166.39s`) | 7 skipped: `TEST_PG_URL not set`; 1 skipped: `NVIDIA_LIVE_TESTS!=true`. Warnings (`558`): upstream `starlette.testclient`/`anyio`, `datetime.utcnow()`, short 18-byte test `SECRET_KEY`. |
+| **PostgreSQL Integration Suite** | `REQUIRE_PG_TESTS=1 python -m pytest tests/test_pg_integration.py -v` (in Compose container) | **PASS** (`7 passed`, exit `0`, `0.69s`) | Covers pgvector `0.8.7`, FTS/temporal, dim guard, planner, bad URL, concurrent reads, `idx_chunks_embedding_halfvec_hnsw`. |
+| **Live NVIDIA NIM Suite** | `NVIDIA_LIVE_TESTS=true python -m pytest tests/test_v5_nvidia_mock.py -v -rs` | **PASS** (`10 passed`, exit `0`, `19.98s`) | Exercises real NIM endpoints + resilience state machine tests. |
+| **Ruff Lint** | `python -m ruff check backend/app` | **PASS** (`All checks passed!`, exit `0`) | Full active backend (`61` files). |
+| **Mypy Type Check** | `python -m mypy --ignore-missing-imports --cache-dir ... backend/app` | **PASS** (`Success: no issues found in 61 source files`, exit `0`) | CI-equivalent flags. |
+| **Bandit Security Lint** | `python -m bandit -r backend/app -ll -q` | **PASS** (exit `0`, 0 findings) | 4 intentional `# nosec B608` annotations on fixed parameterized SQL templates in `retrieval_service.py`. |
+| **Python Dependency Audit** | `python -m pip_audit --no-deps --disable-pip -r backend/requirements.lock` | **PASS** (`No known vulnerabilities found`, exit `0`) | Locked requirements. |
+| **Frontend Checks** | `npm run typecheck`, `lint`, `test`, `build`, `npm audit --omit=dev --audit-level=high` | **PASS** (`0` TS/ESLint errors, `3/3` vitest, `16` static routes built, `0` prod vulns, exits `0`) | Zero `dangerouslySetInnerHTML` occurrences in `frontend/src/`. |
+| **Trivy Config & Built Images** | `trivy config` (`backend/Dockerfile`, `frontend/Dockerfile`) + `trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed` (`be_img.tar`, `fe_img.tar`) | **PASS** (`0` misconfigurations, `0` fixed HIGH/CRITICAL vulnerabilities in both built images) | Multi-stage builds + `apt-get upgrade` / `apk upgrade` + `npm prune --omit=dev`. |
+| **Gitleaks Secret Scan** | `gitleaks detect --redact` | **Clean Source** (`19 commits scanned`, `20` findings, exit `1` for git history alerts) | All 20 findings are historical commit `9b5ff2a` `curl-auth-header` docs placeholders (`YOUR_TOKEN`). Local gitignored `.env` / `.next` secrets reside only on workstation and must stay out of Git. |
+| **Live Playwright E2E** | `pytest tests/e2e/test_playwright_workflows.py -v` against `https://localhost` | **PASS** (`1 passed`, exit `0`, `25.94s`) | Covers Admin login/upload/review/publish/activity, Standard User NIM grounded chat + citations, RBAC `403`, HttpOnly cookie + zero-localStorage-JWT checks, CSRF logout, and cross-tenant Tenant B `403` isolation. |
 
 ---
 
-## Open Risks Summary
+## 6. Explicit Sign-Off Assessment
 
-| Risk | Severity | Mitigation Timeline | Owner |
-|------|----------|---------------------|-------|
-| Data corruption from non-atomic transactions | **CRITICAL** | Phase 1 (week 1) | Backend Team |
-| Cascading failures from missing circuit breakers | **HIGH** | Phase 1 (week 2) | Backend Team |
-| Thread exhaustion from synchronous processing | **HIGH** | Phase 1 (week 3) | Backend Team |
-| Cannot horizontally scale (WebSocket state) | **MEDIUM** | Phase 2 (week 1) | Backend Team |
-| No load balancer integration | **MEDIUM** | Phase 2 (week 2) | DevOps |
-| Poor observability for debugging | **MEDIUM** | Phase 3 | DevOps |
-| Unknown index coverage | **LOW** | Ad-hoc | DBA |
-
----
-
-## Compliance Score
-
-**Overall:** 7 PASS / 6 FAIL / 5 N/A / 2 UNVERIFIED = **35% PASS rate** (excludes N/A)
-
-### By Category:
-- **Infrastructure:** 3/7 (DNS ✅, LB ⚠️, CDN N/A, Cache ❌, Rate Limit ✅, Scaling ❌, DB Choice ✅)
-- **Data Layer:** 2/6 (Indexing ⚠️, Transactions ❌, Replication N/A, Sharding N/A, Hashing N/A, CAP ✅)
-- **Async/Resilience:** 0/4 (Queues ❌, Idempotency ❌, Circuit Breakers ❌, Consensus N/A)
-- **Architecture:** 2/3 (Microservices ✅, Eventual Consistency N/A, Observability ⚠️)
-
----
-
-## Conclusion
-
-FinanceAI has a **solid foundation** for a modular monolith but is **NOT production-ready** due to missing critical resilience patterns. The codebase shows good practices in:
-- Auth & security (CSRF, rate limiting, audit logging)
-- Configuration management (environment-based)
-- Health checks
-
-However, **4 blocking issues prevent production deployment:**
-1. Non-atomic transactions risk data corruption
-2. Missing circuit breakers will cause cascading failures
-3. Synchronous processing will exhaust threads
-4. No caching layer causes poor performance
-
-**Recommendation:** Complete Phase 1 blockers before any production traffic. Phase 2 scalability work can be deferred until traffic exceeds 50 QPS.
-
----
-
-**Next Steps:**
-1. Review this audit with backend team
-2. Create tickets for Phase 1 blockers
-3. Implement fixes with test coverage
-4. Re-audit after Phase 1 complete
-5. Load test before production launch
-
----
-
-*Audit completed by AI Agent following System Design Compliance Protocol v1.0*
+- **Verified:** Code quality (`ruff`, `mypy`), unit/PostgreSQL/live-NIM test suites, multi-tenant SQL/API/export isolation, `halfvec(2048)` HNSW scaling benchmarks (2K–250K), encrypted PostgreSQL backup/restore & physical WAL PITR replay, scaled Compose (`backend=2`, `outbox-worker=2`) concurrent load (`97 RPS`) & replica/outbox/Redis/proxy chaos drills, Prometheus scraping & alert rule loading (`10` rules), multi-stage zero-HIGH/CRITICAL image scans, and end-to-end Playwright browser security/workflow tests.
+- **Unverified / Environment-Scoped:** Public cloud DNS propagation/failover, CDN edge caching PoPs, Alertmanager webhook delivery to an external PagerDuty/Slack receiver, multi-node PostgreSQL streaming replica auto-failover, and 500K-vector HNSW full-index runtime performance on >=16 GiB RAM DB hardware.

@@ -1,8 +1,9 @@
 import { useState, useCallback, useEffect } from 'react';
-import axios from 'axios';
+import { api as axios } from '@/lib/api';
+import { API } from '@/lib/config';
 import type { SearchFilters } from './useSearch';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+const API_BASE = API;
 
 export interface SavedSearch {
   id: number;
@@ -50,14 +51,8 @@ export const useSavedSearches = () => {
     setError(null);
 
     try {
-      const token = localStorage.getItem('token');
       const response = await axios.get<SavedSearch[]>(
-        `${API_BASE}/api/search/saved`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
+        `/search/saved`
       );
 
       setSavedSearches(response.data);
@@ -76,15 +71,9 @@ export const useSavedSearches = () => {
     setError(null);
 
     try {
-      const token = localStorage.getItem('token');
       const response = await axios.post<SavedSearch>(
-        `${API_BASE}/api/search/saved`,
-        data,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
+        `/search/saved`,
+        data
       );
 
       setSavedSearches(prev => [...prev, response.data]);
@@ -106,15 +95,9 @@ export const useSavedSearches = () => {
     setError(null);
 
     try {
-      const token = localStorage.getItem('token');
       const response = await axios.put<SavedSearch>(
-        `${API_BASE}/api/search/saved/${id}`,
-        updates,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
+        `/search/saved/${id}`,
+        updates
       );
 
       setSavedSearches(prev =>
@@ -135,14 +118,8 @@ export const useSavedSearches = () => {
     setError(null);
 
     try {
-      const token = localStorage.getItem('token');
       await axios.delete(
-        `${API_BASE}/api/search/saved/${id}`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
+        `/search/saved/${id}`
       );
 
       setSavedSearches(prev => prev.filter(s => s.id !== id));
@@ -160,15 +137,9 @@ export const useSavedSearches = () => {
     setError(null);
 
     try {
-      const token = localStorage.getItem('token');
       const response = await axios.post(
-        `${API_BASE}/api/search/saved/${id}/execute`,
-        { page, per_page: perPage },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
+        `/search/saved/${id}/execute`,
+        { page, per_page: perPage }
       );
 
       return response.data;
@@ -186,15 +157,9 @@ export const useSavedSearches = () => {
     setError(null);
 
     try {
-      const token = localStorage.getItem('token');
       const response = await axios.post<SearchAlert>(
-        `${API_BASE}/api/search/saved/${searchId}/alert`,
-        data,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
+        `/search/saved/${searchId}/alert`,
+        data
       );
 
       // Update the saved search with the new alert
@@ -216,14 +181,8 @@ export const useSavedSearches = () => {
     setError(null);
 
     try {
-      const token = localStorage.getItem('token');
       await axios.delete(
-        `${API_BASE}/api/search/saved/${searchId}/alert`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
+        `/search/saved/${searchId}/alert`
       );
 
       // Remove the alert from the saved search

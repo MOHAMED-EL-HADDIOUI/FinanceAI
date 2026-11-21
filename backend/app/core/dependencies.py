@@ -51,6 +51,10 @@ def current_user(request: Request, cred=Depends(bearer), db=Depends(get_db)):
             raise HTTPException(401, "Session revoked")
     return u
 
+def tenant_of(u) -> str:
+    return str(getattr(u, "tenant_id", None) or "default")
+
+
 def require_role(*roles):
     def dep(u=Depends(current_user)):
         if u.role not in roles:

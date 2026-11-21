@@ -5,9 +5,11 @@
  * Slide-out navigation drawer for mobile
  */
 
+'use client';
+
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
 import { useIsMobile } from '../../hooks/useMediaQuery';
 import './MobileDrawer.css';
 
@@ -132,7 +134,7 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
   className = '',
 }) => {
   const drawerRef = useRef<HTMLDivElement>(null);
-  const navigate = useNavigate();
+  const router = useRouter();
   const isMobile = useIsMobile();
 
   // Lock body scroll when drawer is open
@@ -219,7 +221,7 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
 
     // Navigate to path
     if (item.path) {
-      navigate(item.path);
+      router.push(item.path);
     }
 
     // Close drawer

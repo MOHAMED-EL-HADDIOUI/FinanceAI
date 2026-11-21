@@ -4,6 +4,7 @@
  */
 import React, { useState, useEffect } from 'react';
 import { useNotifications } from '../../hooks/useNotifications';
+import { apiFetch } from '@/services/api';
 import './DigestPreview.css';
 
 export const DigestPreview: React.FC = () => {
@@ -20,10 +21,7 @@ export const DigestPreview: React.FC = () => {
   const fetchPreview = async () => {
     setIsLoading(true);
     try {
-      const token = localStorage.getItem('token');
-      const response = await fetch(`/api/notifications/digest/preview?frequency=${frequency}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
+      const response = await apiFetch(`/notifications/digest/preview?frequency=${frequency}`);
       const data = await response.json();
       setPreview(data.preview);
     } catch (error) {
@@ -37,10 +35,8 @@ export const DigestPreview: React.FC = () => {
     if (!window.confirm(`Send ${frequency} digest now?`)) return;
     
     try {
-      const token = localStorage.getItem('token');
-      await fetch(`/api/notifications/digest/trigger?frequency=${frequency}`, {
+      await apiFetch(`/notifications/digest/trigger?frequency=${frequency}`, {
         method: 'POST',
-        headers: { 'Authorization': `Bearer ${token}` }
       });
       alert('Digest sent!');
     } catch (error) {

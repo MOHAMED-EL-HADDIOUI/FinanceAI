@@ -67,5 +67,15 @@ def run_diagnostics():
         except Exception as e: nv["embedding"]={"status":"UNAVAILABLE","error":str(e)[:150]}
         nv["rerank"]={"status":"NOT_VERIFIED"}
     out["nvidia"]=nv
+    try:
+        from app.core.resilience import check_circuit_health
+        out["circuits"] = check_circuit_health()
+    except Exception:
+        out["circuits"] = {}
+    try:
+        from app.core.cache import get_cache_stats
+        out["cache"] = get_cache_stats()
+    except Exception:
+        out["cache"] = {}
     return out
 if __name__=="__main__": print(json.dumps(run_diagnostics(),indent=2,ensure_ascii=False))

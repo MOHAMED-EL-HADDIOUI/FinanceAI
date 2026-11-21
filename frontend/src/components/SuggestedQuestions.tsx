@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react'
 
 interface SuggestedQuestionsProps {
   language?: 'fr' | 'ar' | 'en' | 'es'
+  locale?: 'fr' | 'ar' | 'en' | 'es'
+  questions?: string[]
   onSelect: (question: string) => void
   className?: string
   maxQuestions?: number
@@ -47,16 +49,23 @@ const STATIC_SUGGESTIONS = {
 
 export function SuggestedQuestions({
   language = 'fr',
+  locale,
+  questions: initialQuestions,
   onSelect,
   className = '',
   maxQuestions = 5,
 }: SuggestedQuestionsProps) {
-  const [suggestions, setSuggestions] = useState<string[]>([])
+  const activeLang = locale || language
+  const [suggestions, setSuggestions] = useState<string[]>(initialQuestions || [])
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
+    if (initialQuestions && initialQuestions.length > 0) {
+      setSuggestions(initialQuestions)
+      return
+    }
     loadSuggestions()
-  }, [language])
+  }, [activeLang, initialQuestions])
 
   const loadSuggestions = async () => {
     setLoading(true)

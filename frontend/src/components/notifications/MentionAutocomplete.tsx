@@ -3,6 +3,7 @@
  * @mention user autocomplete dropdown
  */
 import React, { useState, useEffect, useRef } from 'react';
+import { apiFetch } from '@/services/api';
 import './MentionAutocomplete.css';
 
 interface User {
@@ -40,10 +41,7 @@ export const MentionAutocomplete: React.FC<MentionAutocompleteProps> = ({
   const fetchUsers = async (q: string) => {
     setIsLoading(true);
     try {
-      const token = localStorage.getItem('token');
-      const response = await fetch(`/api/notifications/mentions/users?query=${encodeURIComponent(q)}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
+      const response = await apiFetch(`/notifications/mentions/users?query=${encodeURIComponent(q)}`);
       const data = await response.json();
       setUsers(data.users);
       setSelectedIndex(0);

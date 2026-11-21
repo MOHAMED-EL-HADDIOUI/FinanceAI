@@ -11,7 +11,7 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import axios from 'axios';
+import { api as axios } from '@/lib/api';
 
 // ============================================================================
 // Types
@@ -30,7 +30,13 @@ export interface SearchFilters {
     values: string[];
     match: 'any' | 'all';
   };
-  status?: string;
+  status?: string | string[];
+  categories?: string[];
+  languages?: string[];
+  date_from?: string;
+  date_to?: string;
+  has_tables?: boolean;
+  min_confidence?: number;
   workspace_id?: string;
   is_public?: boolean;
   has_comments?: boolean;
@@ -53,6 +59,11 @@ export interface SearchResult {
   snippet: string;
   description?: string;
   document_type?: string;
+  category?: string;
+  language?: string;
+  content_preview?: string;
+  highlights?: string[];
+  matched_chunks?: number;
   status: string;
   created_by: string;
   created_at: string;

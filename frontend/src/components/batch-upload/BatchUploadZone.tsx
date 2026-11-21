@@ -6,7 +6,7 @@
 import React, { useCallback, useState } from 'react';
 
 interface BatchUploadZoneProps {
-  onFilesSelected: (files: File[]) => void;
+  onFilesSelected?: (files: File[]) => void;
   maxFiles?: number;
   maxFileSize?: number; // bytes
   acceptedTypes?: string[];
@@ -72,7 +72,7 @@ export function BatchUploadZone({
     }
 
     if (valid.length > 0) {
-      onFilesSelected(valid);
+      onFilesSelected?.(valid);
     }
   }, [disabled, validateFiles, onFilesSelected]);
 
@@ -102,7 +102,7 @@ export function BatchUploadZone({
     }
 
     if (valid.length > 0) {
-      onFilesSelected(valid);
+      onFilesSelected?.(valid);
     }
 
     // Reset input

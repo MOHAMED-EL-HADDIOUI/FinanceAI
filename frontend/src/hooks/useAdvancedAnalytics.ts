@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import axios from 'axios';
+import { api as axios } from '@/lib/api';
 
 const API_BASE = process.env.REACT_APP_API_URL || 'http://localhost:8000';
 
@@ -158,8 +158,7 @@ export const useAdvancedAnalytics = () => {
       const response = await axios.get<EngagementScore>(
         `${API_BASE}/api/v1/analytics/advanced/engagement/user/${userId}`,
         {
-          params: { include_rank: includeRank, include_percentile: includePercentile },
-          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+          params: { include_rank: includeRank, include_percentile: includePercentile }
         }
       );
       setState(prev => ({ 
@@ -185,8 +184,7 @@ export const useAdvancedAnalytics = () => {
       const response = await axios.get<DocumentPopularity>(
         `${API_BASE}/api/v1/analytics/advanced/engagement/document/${documentId}`,
         {
-          params: { include_rank: includeRank },
-          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+          params: { include_rank: includeRank }
         }
       );
       setState(prev => ({ 
@@ -212,8 +210,7 @@ export const useAdvancedAnalytics = () => {
       const response = await axios.get<TeamEngagementSummary>(
         `${API_BASE}/api/v1/analytics/advanced/engagement/team`,
         {
-          params: { team_id: teamId, top_n: topN },
-          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+          params: { team_id: teamId, top_n: topN }
         }
       );
       setState(prev => ({ 
@@ -240,8 +237,7 @@ export const useAdvancedAnalytics = () => {
       const response = await axios.get<ForecastData>(
         `${API_BASE}/api/v1/analytics/advanced/predictions/forecast`,
         {
-          params: { metric, days, confidence },
-          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+          params: { metric, days, confidence }
         }
       );
       setState(prev => ({ 
@@ -268,8 +264,7 @@ export const useAdvancedAnalytics = () => {
       const response = await axios.get<{ anomalies: AnomalyData[] }>(
         `${API_BASE}/api/v1/analytics/advanced/predictions/anomalies`,
         {
-          params: { metric, days, min_severity: minSeverity },
-          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+          params: { metric, days, min_severity: minSeverity }
         }
       );
       setState(prev => ({ 
@@ -295,8 +290,7 @@ export const useAdvancedAnalytics = () => {
       const response = await axios.get<ActivityPattern>(
         `${API_BASE}/api/v1/analytics/advanced/patterns/activity`,
         {
-          params: { pattern_type: patternType, days },
-          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+          params: { pattern_type: patternType, days }
         }
       );
       setState(prev => ({ 
@@ -322,8 +316,7 @@ export const useAdvancedAnalytics = () => {
       const response = await axios.get<CollaborationRecommendation>(
         `${API_BASE}/api/v1/analytics/advanced/recommendations/collaboration`,
         {
-          params: { user_id: userId, top_n: topN },
-          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+          params: { user_id: userId, top_n: topN }
         }
       );
       setState(prev => ({ 

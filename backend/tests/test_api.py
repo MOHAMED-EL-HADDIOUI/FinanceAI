@@ -408,6 +408,9 @@ def test_purge_script_aborts_when_zero_admins(tmp_path):
 
 def test_create_admin_script():
     import pytest
+    proj_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    if proj_root not in sys.path:
+        sys.path.insert(0, proj_root)
     from scripts.create_admin import create_or_update_admin
     from app.main import SessionLocal
     from app.core.database import engine

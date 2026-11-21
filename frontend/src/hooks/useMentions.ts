@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import { api } from '../lib/api';
 
 export interface MentionUser {
@@ -65,13 +65,13 @@ export const useMentions = (): UseMentionsReturn => {
 
     return parts.map((part, index) => {
       if (part.startsWith('@')) {
-        return (
-          <span
-            key={index}
-            className="text-blue-600 dark:text-blue-400 font-medium hover:underline cursor-pointer"
-          >
-            {part}
-          </span>
+        return React.createElement(
+          'span',
+          {
+            key: index,
+            className: 'text-blue-600 dark:text-blue-400 font-medium hover:underline cursor-pointer',
+          },
+          part
         );
       }
       return part;

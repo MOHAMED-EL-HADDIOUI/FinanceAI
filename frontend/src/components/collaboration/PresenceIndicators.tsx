@@ -126,7 +126,7 @@ export const PresenceList: React.FC<PresenceListProps> = ({
         className="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-medium"
         style={{ backgroundColor: presence.color }}
       >
-        {presence.name?.[0] || presence.email[0]}
+        {presence.name?.[0] || presence.email?.[0] || '?'}
       </div>
       
       <div className="flex-1 min-w-0">
@@ -142,7 +142,7 @@ export const PresenceList: React.FC<PresenceListProps> = ({
           ) : (
             <span className="flex items-center gap-1">
               <span className="w-2 h-2 bg-yellow-500 rounded-full" />
-              Idle {formatLastSeen(presence.lastSeen)}
+              Idle {presence.lastSeen !== undefined ? formatLastSeen(presence.lastSeen) : ''}
             </span>
           )}
         </p>
@@ -215,7 +215,7 @@ export const PresenceBadge: React.FC<PresenceBadgeProps> = ({
         className="w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-medium"
         style={{ backgroundColor: presence.color }}
       >
-        {presence.name?.[0] || presence.email[0]}
+        {presence.name?.[0] || presence.email?.[0] || '?'}
       </div>
       
       <span className="text-sm font-medium text-gray-900 dark:text-gray-100">

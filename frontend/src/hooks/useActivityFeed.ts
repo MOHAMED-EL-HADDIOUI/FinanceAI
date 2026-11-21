@@ -128,14 +128,14 @@ export const useActivityFeed = (
 
       if (offset === 0) {
         // Fresh load
-        setFeed(response.events);
+        setFeed(response.data.events);
       } else {
         // Append for pagination
-        setFeed(prev => [...prev, ...response.events]);
+        setFeed(prev => [...prev, ...response.data.events]);
       }
 
-      setTotal(response.total);
-      setHasMore(response.has_more);
+      setTotal(response.data.total);
+      setHasMore(response.data.has_more);
       setCurrentOffset(offset);
     } catch (err) {
       console.error('Failed to load activity feed:', err);
@@ -203,7 +203,7 @@ export const useActivityFeed = (
         params
       });
 
-      return response;
+      return response.data;
     } catch (err) {
       console.error('Search failed:', err);
       throw err;
@@ -229,7 +229,7 @@ export const useActivityFeed = (
         }
       );
 
-      return response;
+      return response.data;
     } catch (err) {
       console.error('Failed to get timeline:', err);
       throw err;

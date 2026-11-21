@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import axios from 'axios';
+import { api as axios } from '@/lib/api';
 
 const API_BASE = process.env.REACT_APP_API_URL || 'http://localhost:8000';
 
@@ -77,8 +77,7 @@ export const useDashboard = () => {
     try {
       const response = await axios.post<DashboardConfig>(
         `${API_BASE}/api/v1/analytics/advanced/dashboards`,
-        data,
-        { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
+        data
       );
       setState(prev => ({
         ...prev,
@@ -100,8 +99,7 @@ export const useDashboard = () => {
       const response = await axios.get<{ dashboards: DashboardConfig[] }>(
         `${API_BASE}/api/v1/analytics/advanced/dashboards`,
         {
-          params: { include_shared: includeShared },
-          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+          params: { include_shared: includeShared }
         }
       );
       setState(prev => ({
@@ -122,8 +120,7 @@ export const useDashboard = () => {
     setState(prev => ({ ...prev, loading: true, error: null }));
     try {
       const response = await axios.get<DashboardConfig>(
-        `${API_BASE}/api/v1/analytics/advanced/dashboards/${dashboardId}`,
-        { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
+        `${API_BASE}/api/v1/analytics/advanced/dashboards/${dashboardId}`
       );
       setState(prev => ({
         ...prev,
@@ -148,8 +145,7 @@ export const useDashboard = () => {
     try {
       const response = await axios.put<DashboardConfig>(
         `${API_BASE}/api/v1/analytics/advanced/dashboards/${dashboardId}`,
-        updates,
-        { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
+        updates
       );
       setState(prev => ({
         ...prev,
@@ -172,8 +168,7 @@ export const useDashboard = () => {
     setState(prev => ({ ...prev, loading: true, error: null }));
     try {
       await axios.delete(
-        `${API_BASE}/api/v1/analytics/advanced/dashboards/${dashboardId}`,
-        { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
+        `${API_BASE}/api/v1/analytics/advanced/dashboards/${dashboardId}`
       );
       setState(prev => ({
         ...prev,
@@ -193,8 +188,7 @@ export const useDashboard = () => {
     setState(prev => ({ ...prev, loading: true, error: null }));
     try {
       const response = await axios.get<DashboardConfig>(
-        `${API_BASE}/api/v1/analytics/advanced/dashboards/default/get`,
-        { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
+        `${API_BASE}/api/v1/analytics/advanced/dashboards/default/get`
       );
       setState(prev => ({
         ...prev,
@@ -215,9 +209,7 @@ export const useDashboard = () => {
     setState(prev => ({ ...prev, loading: true, error: null }));
     try {
       const response = await axios.post<DashboardConfig>(
-        `${API_BASE}/api/v1/analytics/advanced/dashboards/default/create`,
-        {},
-        { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
+        `${API_BASE}/api/v1/analytics/advanced/dashboards/default/create`
       );
       setState(prev => ({
         ...prev,
@@ -243,8 +235,7 @@ export const useDashboard = () => {
     try {
       const response = await axios.post<DashboardWidget>(
         `${API_BASE}/api/v1/analytics/advanced/dashboards/${dashboardId}/widgets`,
-        widget,
-        { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
+        widget
       );
       setState(prev => ({
         ...prev,
@@ -264,8 +255,7 @@ export const useDashboard = () => {
     setState(prev => ({ ...prev, loading: true, error: null }));
     try {
       const response = await axios.get<{ widgets: DashboardWidget[] }>(
-        `${API_BASE}/api/v1/analytics/advanced/dashboards/${dashboardId}/widgets`,
-        { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
+        `${API_BASE}/api/v1/analytics/advanced/dashboards/${dashboardId}/widgets`
       );
       setState(prev => ({
         ...prev,
@@ -289,8 +279,7 @@ export const useDashboard = () => {
     try {
       const response = await axios.put<DashboardWidget>(
         `${API_BASE}/api/v1/analytics/advanced/widgets/${widgetId}`,
-        updates,
-        { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
+        updates
       );
       setState(prev => ({
         ...prev,
@@ -310,8 +299,7 @@ export const useDashboard = () => {
     setState(prev => ({ ...prev, loading: true, error: null }));
     try {
       await axios.delete(
-        `${API_BASE}/api/v1/analytics/advanced/widgets/${widgetId}`,
-        { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
+        `${API_BASE}/api/v1/analytics/advanced/widgets/${widgetId}`
       );
       setState(prev => ({
         ...prev,
@@ -333,8 +321,7 @@ export const useDashboard = () => {
     try {
       const response = await axios.post<{ widgets: DashboardWidget[] }>(
         `${API_BASE}/api/v1/analytics/advanced/widgets/bulk-update`,
-        { updates },
-        { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
+        { updates }
       );
       setState(prev => ({
         ...prev,

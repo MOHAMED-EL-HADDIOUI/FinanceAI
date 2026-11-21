@@ -338,7 +338,7 @@ export const ActivityAnalytics: React.FC<ActivityAnalyticsProps> = ({
             border: '1px solid #e5e7eb'
           }}
         >
-          <h3 style={{ margin: '0 0 16px 0', fontSize: '16px', fontWeight: 600' }}>
+          <h3 style={{ margin: '0 0 16px 0', fontSize: '16px', fontWeight: 600 }}>
             Top Contributors
           </h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -383,7 +383,7 @@ export const ActivityAnalytics: React.FC<ActivityAnalyticsProps> = ({
           border: '1px solid #e5e7eb'
         }}
       >
-        <h3 style={{ margin: '0 0 16px 0', fontSize: '16px', fontWeight: 600' }}>
+        <h3 style={{ margin: '0 0 16px 0', fontSize: '16px', fontWeight: 600 }}>
           Event Types
         </h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '12px' }}>

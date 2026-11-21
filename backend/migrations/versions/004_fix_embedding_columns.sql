@@ -9,6 +9,7 @@ DROP INDEX IF EXISTS idx_chunks_fts;
 CREATE INDEX idx_chunks_fts ON document_chunks USING GIN (content_tsvector);
 -- 2. Add model TEXT column + pgvector column (dim validated by app against provider; 2048 = NVIDIA Nemotron-3.5-embed-1b)
 ALTER TABLE document_chunks ADD COLUMN IF NOT EXISTS embedding TEXT DEFAULT '';
+ALTER TABLE document_chunks ADD COLUMN IF NOT EXISTS embedding_dim INTEGER DEFAULT 0;
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='document_chunks' AND column_name='embedding_vector') THEN
     ALTER TABLE document_chunks ADD COLUMN embedding_vector vector(2048);

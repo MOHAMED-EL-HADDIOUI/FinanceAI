@@ -30,14 +30,18 @@ export interface WebSocketOptions {
 
 export interface UseWebSocketReturn {
   isConnected: boolean;
+  connected: boolean;
   connectionStatus: 'connecting' | 'connected' | 'disconnected' | 'error';
   send: (message: WebSocketMessage) => void;
+  subscribe: (eventType: string, handler: (data: any) => void) => () => void;
   lastMessage: WebSocketMessage | null;
   error: Event | null;
   reconnect: () => void;
 }
 
-export function useWebSocket(options: WebSocketOptions): UseWebSocketReturn {
+export function useWebSocket(optionsOrUrl: string | WebSocketOptions): UseWebSocketReturn {
+  const options: WebSocketOptions =
+    typeof optionsOrUrl === 'string' ? { url: optionsOrUrl } : optionsOrUrl;
   const {
     url,
     token,
@@ -56,15 +60,32 @@ export function useWebSocket(options: WebSocketOptions): UseWebSocketReturn {
   const [error, setError] = useState<Event | null>(null);
 
   const wsRef = useRef<WebSocket | null>(null);
+  const listenersRef = useRef<Map<string, Set<(data: any) => void>>>(new Map());
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const reconnectAttemptsRef = useRef(0);
   const intentionalCloseRef = useRef(false);
+
+  const subscribe = useCallback((eventType: string, handler: (data: any) => void) => {
+    if (!listenersRef.current.has(eventType)) {
+      listenersRef.current.set(eventType, new Set());
+    }
+    listenersRef.current.get(eventType)!.add(handler);
+    return () => {
+      listenersRef.current.get(eventType)?.delete(handler);
+    };
+  }, []);
 
   /**
    * Build WebSocket URL with token if provided.
    */
   const buildUrl = useCallback(() => {
-    const wsUrl = new URL(url);
+    const origin =
+      typeof window !== 'undefined'
+        ? window.location.origin.replace(/^http/, 'ws')
+        : 'ws://localhost';
+    const wsUrl = url.startsWith('ws://') || url.startsWith('wss://')
+      ? new URL(url)
+      : new URL(url, origin);
     if (token) {
       wsUrl.searchParams.set('token', token);
     }
@@ -110,6 +131,7 @@ export function useWebSocket(options: WebSocketOptions): UseWebSocketReturn {
         try {
           const message = JSON.parse(event.data) as WebSocketMessage;
           setLastMessage(message);
+          listenersRef.current.get(message.type)?.forEach((fn) => fn(message));
           onMessage?.(message);
         } catch (error) {
           console.error('Failed to parse WebSocket message:', error);
@@ -200,8 +222,10 @@ export function useWebSocket(options: WebSocketOptions): UseWebSocketReturn {
 
   return {
     isConnected,
+    connected: isConnected,
     connectionStatus,
     send,
+    subscribe,
     lastMessage,
     error,
     reconnect: manualReconnect,

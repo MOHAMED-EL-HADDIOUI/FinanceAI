@@ -5,8 +5,10 @@
  * iOS-style bottom navigation with 5 tabs
  */
 
+'use client';
+
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useRouter, usePathname } from 'next/navigation';
 import { useIsMobile } from '../../hooks/useMediaQuery';
 import './BottomTabBar.css';
 
@@ -86,8 +88,8 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
   hideLabels = false,
   className = '',
 }) => {
-  const navigate = useNavigate();
-  const location = useLocation();
+  const router = useRouter();
+  const pathname = usePathname() || '';
   const isMobile = useIsMobile();
 
   // Internal active tab state
@@ -98,12 +100,12 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
   // Sync active tab with location
   useEffect(() => {
     const matchedTab = tabs.find((tab) =>
-      location.pathname.startsWith(tab.path)
+      pathname.startsWith(tab.path)
     );
     if (matchedTab) {
       setActiveTab(matchedTab.id);
     }
-  }, [location.pathname, tabs]);
+  }, [pathname, tabs]);
 
   // Sync with controlled prop
   useEffect(() => {
@@ -129,7 +131,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
     }
 
     // Navigate to route
-    navigate(tab.path);
+    router.push(tab.path);
 
     // Haptic feedback on iOS
     if ('vibrate' in navigator) {

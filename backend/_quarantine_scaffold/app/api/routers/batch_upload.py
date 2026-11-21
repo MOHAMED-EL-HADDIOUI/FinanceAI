@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 import uuid
 import os
 import shutil
+import tempfile
 from datetime import datetime
 
 from app.database import get_db
@@ -20,7 +21,7 @@ from app.tasks.document_tasks import process_batch_upload
 router = APIRouter(prefix="/api/v1/documents", tags=["batch-upload"])
 
 # Configuration
-UPLOAD_DIR = os.getenv("UPLOAD_DIR", "/tmp/financeai_uploads")
+UPLOAD_DIR = os.getenv("UPLOAD_DIR") or os.path.join(tempfile.gettempdir(), "financeai_uploads")
 MAX_FILE_SIZE = 50 * 1024 * 1024  # 50MB
 MAX_BATCH_SIZE = 20  # files
 ALLOWED_EXTENSIONS = {".pdf", ".txt", ".md", ".docx", ".csv", ".xlsx"}
